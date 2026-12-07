@@ -22,21 +22,23 @@ class Usage:
         self.cost_usd += response.cost_usd
 
 
-_current_usage: ContextVar[Usage | None] = ContextVar("llm_usage", default=None)
+_active_usage: ContextVar[tuple[Usage, ...]] = ContextVar("llm_usage", default=())
 
 
 @contextmanager
 def track_usage() -> Iterator[Usage]:
-    """Collect LLM usage for everything awaited inside the block, isolated per async task."""
+    """Collect LLM usage for everything awaited inside the block, isolated per async task.
+
+    Blocks nest: a call counts towards every enclosing block (a step, its request, a CLI run).
+    """
     usage = Usage()
-    token = _current_usage.set(usage)
+    token = _active_usage.set((*_active_usage.get(), usage))
     try:
         yield usage
     finally:
-        _current_usage.reset(token)
+        _active_usage.reset(token)
 
 
 def record_usage(response: LLMResponse) -> None:
-    usage = _current_usage.get()
-    if usage is not None:
+    for usage in _active_usage.get():
         usage.add(response)

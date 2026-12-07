@@ -36,6 +36,10 @@ async def test_metric_query_with_comparison(warehouse_settings: Settings) -> Non
     rows = {r["region"]: r for r in result.rows}
     assert rows["NA"]["net_revenue"] == 900.0
     assert rows["NA"]["net_revenue_change_pct"] == -10.0
+    assert (
+        rows["NA"]["net_revenue_change"]
+        == rows["NA"]["net_revenue"] - rows["NA"]["net_revenue_previous"]
+    )
     assert rows["EMEA"]["net_revenue"] == 250.0  # 300 invoiced minus a 50 SLA credit
     assert rows["EMEA"]["net_revenue_change_pct"] == -50.0
     assert result.comparison_period is not None

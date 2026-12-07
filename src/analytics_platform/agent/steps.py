@@ -196,7 +196,9 @@ async def _sql(
 
 
 async def _documents(step: PlanStep, user: UserContext, toolbox: Toolbox) -> Evidence:
-    answer = await _require(toolbox.documents, "documents").ask(step.input, user)
+    answer = await _require(toolbox.documents, "documents").ask(
+        step.input, user, queries=step.queries or None, expand=True
+    )
     if answer.answered:
         lines = [answer.answer or ""]
         lines += [f'- {c.statement} (quote: "{c.quote}")' for c in answer.claims]
@@ -204,6 +206,8 @@ async def _documents(step: PlanStep, user: UserContext, toolbox: Toolbox) -> Evi
             c.title + (f", {c.detail}" if c.detail else "") for c in answer.citations
         )
         lines.append(f"Documents: {sources}")
+        if answer.reason:
+            lines.append(f"Not covered by the documents: {answer.reason}")
         summary = "\n".join(lines)
     else:
         summary = f"The documents you can access do not answer this: {answer.reason}"
@@ -273,19 +277,21 @@ async def _analysis(
     frame = result.to_frame()
     table = None
     lines = [result.explanation]
+    value = result.output.result.get("value") if result.output.result else None
+    found = (frame is not None and not frame.empty) or (frame is None and value is not None)
     if frame is not None:
         table = TableData(
             columns=[str(c) for c in frame.columns],
             rows=jsonable(frame.astype(object).where(frame.notna(), None).values.tolist()),
             title=step.input,
         )
-        lines.append(table_text(table))
-    elif result.output.result is not None:
-        lines.append("Result: " + json.dumps(result.output.result.get("value"), default=str))
+        lines.append(table_text(table) if not frame.empty else "The result table is empty.")
+    elif value is not None:
+        lines.append("Result: " + json.dumps(value, default=str))
     return Evidence(
         step_id=step.id,
         tool="analysis",
-        found=True,
+        found=found,
         summary="\n".join(lines),
         table=table,
         citations=unique_citations([deps[sid].citations for sid in tables]),

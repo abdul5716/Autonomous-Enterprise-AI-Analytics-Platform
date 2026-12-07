@@ -160,9 +160,18 @@ class FakeDocs:
     handler: Callable[[str], SimpleNamespace]
     concurrency: Concurrency = field(default_factory=Concurrency)
     calls: list[str] = field(default_factory=list)
+    queries: list[list[str] | None] = field(default_factory=list)
 
-    async def ask(self, question: str, user: UserContext) -> SimpleNamespace:
+    async def ask(
+        self,
+        question: str,
+        user: UserContext,
+        *,
+        queries: list[str] | None = None,
+        expand: bool = False,
+    ) -> SimpleNamespace:
         self.calls.append(question)
+        self.queries.append(queries)
         await self.concurrency.hold()
         return self.handler(question)
 

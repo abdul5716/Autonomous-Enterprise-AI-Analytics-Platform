@@ -49,7 +49,8 @@ Requires Docker and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 make setup     # install dependencies, create .env from .env.example
-# edit .env and set OPENAI_API_KEY (or GEMINI_API_KEY plus the LLM_*_MODEL variables)
+# edit .env: set OPENAI_API_KEY, or GEMINI_API_KEY / OPENROUTER_API_KEY plus the
+# LLM_*_MODEL variables (.env.example lists free OpenRouter models that need no credits)
 make up        # start Postgres, Oracle, Redis, Phoenix
 make health    # check every service; add an LLM ping with:
 uv run python -m analytics_platform.healthcheck --llm
@@ -155,7 +156,11 @@ The agent (`agent/`) is a LangGraph graph. It works in five stages:
    and analyses fed by tables, no internal data in web queries, and every contract item covered.
    A bad plan is sent back once with the problems; invalid steps that remain are dropped and
    recorded as gaps.
-5. The executor runs independent steps in parallel. A synthesiser then writes the answer from the
+5. The executor runs independent steps in parallel. Document steps search with several short
+   phrases (written by the planner, or rewritten from the question), because "APAC outage"
+   finds the postmortem where a long "why did revenue drop?" question does not. Document steps search with several short
+   phrases (written by the planner, or rewritten from the question), because "APAC outage"
+   finds the postmortem where a long "why did revenue drop?" question does not. A synthesiser then writes the answer from the
    evidence only, citing step ids, which become numbered sources. Reports are rendered to
    HTML/PDF.
 

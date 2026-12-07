@@ -70,6 +70,55 @@ async def test_unverifiable_claims_are_dropped(retriever: HybridRetriever) -> No
     assert "Dropped 1 claim(s)" in result.warnings[0]
 
 
+async def test_several_short_queries_are_merged_by_best_relevance(
+    retriever: HybridRetriever,
+) -> None:
+    tool = DocumentTool(FakeLLM(), retriever)
+    queries = ["enterprise refund", "economy class flights", "parental leave"]
+
+    merged = await tool.search_many(queries, EMPLOYEE)
+
+    singles = [await tool.search(q, EMPLOYEE) for q in queries]
+    assert {c.doc_id for c in merged.chunks} == {"POL-FIN-007", "HR-POL-004"}
+    assert merged.evidence == max(
+        (s.evidence for s in singles), key=["none", "weak", "strong"].index
+    )
+    scores = [c.score for c in merged.chunks]
+    assert scores == sorted(scores, reverse=True)
+
+
+async def test_ask_retrieves_with_queries_but_answers_the_question(
+    retriever: HybridRetriever,
+) -> None:
+    llm = FakeLLM().when("Passages:", answer(GOOD))
+
+    result = await DocumentTool(llm, retriever).ask(
+        "What can enterprise customers get back?", EMPLOYEE, queries=["enterprise refund"]
+    )
+
+    assert result.answered and result.retrieval.query == "enterprise refund"
+    assert llm.calls[0].messages[-1]["content"] == "What can enterprise customers get back?"
+
+
+async def test_broad_question_is_rewritten_into_search_phrases(
+    retriever: HybridRetriever,
+) -> None:
+    question = "What happens if a big client wants their money back?"
+    llm = (
+        FakeLLM()
+        .when("short search phrases", {"phrases": ["enterprise refund", "refund approval"]})
+        .when("Passages:", answer(GOOD))
+    )
+    tool = DocumentTool(llm, retriever)
+    assert (await tool.search(question, EMPLOYEE)).evidence != "strong"
+
+    result = await tool.ask(question, EMPLOYEE)
+
+    assert result.answered
+    assert result.retrieval.query == f"{question} | enterprise refund | refund approval"
+    assert llm.calls[0].tier.value == "fast"
+
+
 async def test_no_llm_call_without_evidence(retriever: HybridRetriever) -> None:
     llm = FakeLLM()  # any call would raise
 

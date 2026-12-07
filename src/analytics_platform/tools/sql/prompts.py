@@ -7,8 +7,8 @@ The data is complete through {as_of}.
 time_range.period is one of: this_month, last_month, last_n_months (set n), this_quarter,
 last_quarter, last_n_quarters (set n), this_year, last_year, custom (set start and end as ISO dates,
 end exclusive).
-compare_to (previous_period or same_period_last_year) adds <metric>_previous and
-<metric>_change_pct columns. Do not combine compare_to with month, quarter or year dimensions.
+compare_to (previous_period or same_period_last_year) adds <metric>_previous, <metric>_change
+and <metric>_change_pct columns. Do not combine compare_to with month, quarter or year dimensions.
 
 Rules:
 - "Revenue" means net_revenue unless the user explicitly says gross or invoiced.

@@ -170,7 +170,11 @@ def build_graph(
         with track_usage() as usage:
             plan = await llm.structured(messages, Plan, tier=ModelTier.STRONG)
         plan = ensure_chart(plan, intent)
-        summary = "; ".join(f"{s.id} {s.tool}: {s.input}" for s in plan.steps)
+        summary = "; ".join(
+            f"{s.id} {s.tool}: {s.input}" + (f" (searches: {', '.join(s.queries)})" if s.queries
+                                             else "")
+            for s in plan.steps
+        )  # fmt: skip
         return {
             "contract": plan.contract,
             "plan": plan.steps,

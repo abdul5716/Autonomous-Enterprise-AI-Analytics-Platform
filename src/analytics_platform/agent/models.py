@@ -44,7 +44,11 @@ class PlanStep(BaseModel):
     input: str = Field(description="Question or instruction for the tool, specific to this step")
     depends_on: list[str] = []
     covers: list[str] = Field(default=[], description="Contract item ids this step provides")
-    queries: list[str] = Field(default=[], description="web only: up to 3 public search queries")
+    queries: list[str] = Field(
+        default=[],
+        description="web: up to 3 public search queries; documents: 2-4 short search phrases, "
+        "one topic each",
+    )
 
 
 class Plan(BaseModel):
