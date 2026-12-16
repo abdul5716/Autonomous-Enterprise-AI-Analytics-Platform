@@ -9,6 +9,7 @@ dependencies = [
     "ddgs>=9.16.1",
     "duckdb>=2.0.1",
     "faker>=40.63.0",
+    "fastapi>=0.168.1",
     "fastembed>=0.9.1",
     "flashrank>=0.2.10",
     "httpx>=0.28.1",
@@ -27,8 +28,10 @@ dependencies = [
     "redis>=5",
     "reportlab>=5.1.2",
     "sqlglot>=30.35.0",
+    "streamlit>=1.68.0",
     "tenacity>=9.2.1",
     "trafilatura>=2.4.0",
+    "uvicorn[standard]>=0.58.0",
     "vl-convert-python>=1.9.0.post1",
 ]
 
