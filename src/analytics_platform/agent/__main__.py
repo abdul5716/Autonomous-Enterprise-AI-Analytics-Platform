@@ -33,7 +33,7 @@ def show(result: RunResult, *, verbose: bool) -> None:
     for chart in answer.charts:
         print(f"\n[chart] {chart.spec.title} ({chart.spec.type})")
     for label, items in (("Assumptions", answer.assumptions), ("Gaps", answer.gaps),
-                         ("Warnings", answer.warnings)):  # fmt: skip
+                         ("Warnings", answer.warnings), ("Checks", answer.checks)):  # fmt: skip
         if items:
             print(f"\n{label}:\n" + "\n".join(f"- {i}" for i in items))
     if answer.citations:

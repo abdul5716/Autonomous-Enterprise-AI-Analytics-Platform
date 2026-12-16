@@ -79,6 +79,14 @@ class ChartData(BaseModel):
     data: TableData
 
 
+class EvidenceClaim(BaseModel):
+    """One quoted document or web statement, citable on its own as [S2.1]."""
+
+    id: str
+    statement: str
+    citations: list[Citation]
+
+
 class Evidence(BaseModel):
     """A tool result reduced to what the synthesiser reads, plus what the UI shows."""
 
@@ -89,6 +97,7 @@ class Evidence(BaseModel):
     table: TableData | None = None
     chart: ChartData | None = None
     citations: list[Citation] = []
+    claims: list[EvidenceClaim] = []
     assumptions: list[str] = []
     warnings: list[str] = []
     detail: dict[str, Any] = {}
@@ -100,11 +109,15 @@ class Budget(BaseModel):
     max_cost_usd: float
     max_seconds: float
     max_replans: int
+    max_revisions: int = 1
+    max_supplements: int = 1
     started_at: float = Field(default_factory=time.time)
     tool_calls: int = 0
     llm_calls: int = 0
     cost_usd: float = 0.0
     replans: int = 0
+    revisions: int = 0
+    supplements: int = 0
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "Budget":
@@ -114,6 +127,8 @@ class Budget(BaseModel):
             max_cost_usd=settings.agent_max_cost_usd,
             max_seconds=settings.agent_max_seconds,
             max_replans=settings.agent_max_replans,
+            max_revisions=settings.agent_max_revisions,
+            max_supplements=settings.agent_max_supplements,
         )
 
     def exhausted(self) -> str | None:
@@ -149,6 +164,39 @@ class DraftAnswer(BaseModel):
     sections: list[DraftSection] = Field(default=[], description="Report sections (report only)")
 
 
+CheckName = Literal["numbers", "citations", "grounding", "pii"]
+
+
+class Issue(BaseModel):
+    """A problem found in the drafted answer."""
+
+    check: CheckName
+    severity: Literal["major", "minor"]
+    message: str
+    text: str | None = Field(None, description="The offending text, removed if not fixed")
+
+
+class Validation(BaseModel):
+    issues: list[Issue] = []
+    numbers_checked: int = 0
+    judged: bool = False
+    judge_note: str | None = None
+
+    @property
+    def major(self) -> list[Issue]:
+        return [i for i in self.issues if i.severity == "major"]
+
+
+class ItemStatus(BaseModel):
+    """The completion judge's verdict on one contract item."""
+
+    item_id: str
+    description: str
+    met: bool
+    evidence: list[str] = []
+    reason: str | None = None
+
+
 class ReportLinks(BaseModel):
     report_id: str
     html: str
@@ -166,6 +214,7 @@ class Answer(BaseModel):
     gaps: list[str] = []
     warnings: list[str] = []
     confidence: Literal["high", "medium", "low"] = "medium"
+    checks: list[str] = Field(default=[], description="What validation checked and found")
     report: ReportLinks | None = None
 
 
@@ -189,5 +238,13 @@ class AgentState(TypedDict, total=False):
     gaps: list[str]
     budget: Budget
     draft: DraftAnswer | None
+    validation: Validation | None
+    revise: bool
+    removed: list[str]
+    completion: list[ItemStatus]
+    missing: list[str]
+    rounds: int
+    fast_path: bool
+    error: str | None
     answer: Answer
     trace: Annotated[list[TraceEvent], operator.add]

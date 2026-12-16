@@ -99,6 +99,9 @@ class Settings(BaseSettings):
     agent_retry_base_delay_s: float = 0.5
     agent_breaker_threshold: int = 3  # consecutive dependency failures before it is skipped
     agent_breaker_cooldown_s: float = 60.0
+    agent_max_revisions: int = 1  # rewrites of an answer that failed validation
+    agent_max_supplements: int = 1  # extra planning rounds for unmet contract items
+    agent_grounding_judge: bool = True
 
     def postgres_dsn(self, *, read_only: bool = False) -> str:
         user, password = (

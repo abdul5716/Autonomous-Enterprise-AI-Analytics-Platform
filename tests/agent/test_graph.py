@@ -294,7 +294,8 @@ async def test_document_queries_reach_the_tool_and_empty_analysis_skips_its_char
 
     assert docs.queries == [["price increase EMEA", "APAC outage"]]
     assert result.runs["S3"].status == "done" and result.runs["S4"].status == "skipped"
-    assert result.answer is not None and result.answer.status == "partial"
+    # The chart covered no contract item, so the answer is complete; the skip is still reported.
+    assert result.answer is not None and result.answer.status == "complete"
     assert any("S4 (chart) skipped: needs S3" in g for g in result.answer.gaps)
 
 

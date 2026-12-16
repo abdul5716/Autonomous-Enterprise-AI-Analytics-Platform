@@ -25,7 +25,7 @@ See [docs/architecture.md](docs/architecture.md) for the component and workflow 
 | 2. Synthetic data: Postgres CRM, Oracle finance, DuckDB warehouse, PDFs | Done |
 | 3. Tools: semantic layer + text-to-SQL, RAG, web research, sandbox, charts, reports | Done |
 | 4. LangGraph agent: planning, execution, retries, fallbacks, checkpoints | Done |
-| 5. Validation and completion judge | Planned |
+| 5. Validation and completion judge | Done |
 | 6. FastAPI + Streamlit UI | Planned |
 | 7. Evaluations and observability | Planned |
 | 8. Demos and polish | Planned |
@@ -142,7 +142,7 @@ to HTML (autoescaped, charts inline as SVG) and PDF, and are saved under `data/a
 
 ## Agent
 
-The agent (`agent/`) is a LangGraph graph. It works in five stages:
+The agent (`agent/`) is a LangGraph graph. It works in eight stages:
 
 1. It classifies the request as a data query, root-cause analysis, market research, document
    question or out of scope.
@@ -158,11 +158,22 @@ The agent (`agent/`) is a LangGraph graph. It works in five stages:
    recorded as gaps.
 5. The executor runs independent steps in parallel. Document steps search with several short
    phrases (written by the planner, or rewritten from the question), because "APAC outage"
-   finds the postmortem where a long "why did revenue drop?" question does not. Document steps search with several short
-   phrases (written by the planner, or rewritten from the question), because "APAC outage"
-   finds the postmortem where a long "why did revenue drop?" question does not. A synthesiser then writes the answer from the
-   evidence only, citing step ids, which become numbered sources. Reports are rendered to
-   HTML/PDF.
+   finds the postmortem where a long "why did revenue drop?" question does not. Each result is
+   checked before anything reads it: personal details are removed, rows outside the user's
+   regions reject the step, and document or web answers without quoted support are rejected.
+6. A synthesiser writes the answer from the evidence only. It cites each quoted document or web
+   claim on its own (`[S2.1]`), so every fact points to the document it came from. Citations
+   become numbered sources, and reports are rendered to HTML/PDF.
+7. The draft is validated before anyone sees it:
+   - every figure must appear in the evidence, allowing for rounding ($4.32M, -28.7%);
+   - figures must be cited;
+   - a judge model looks for unsupported statements, such as a market trend presented as the
+     cause of a company result.
+   A failing draft is rewritten once with the problems listed. Statements that still fail are
+   removed and reported as warnings.
+8. A deterministic completion judge decides whether the answer is complete. A contract item is
+   met only when evidence found for it is cited in the answer, or shown as its table or chart.
+   If no evidence covered an item, the agent plans one more round of steps for it.
 
 Failures degrade the answer instead of breaking it:
 
@@ -171,8 +182,11 @@ Failures degrade the answer instead of breaking it:
 - If Oracle is down, SQL falls back to the other sources.
 - Steps whose inputs failed are skipped.
 - Per-request budgets (tool calls, LLM calls, cost, time) stop runaway work.
+- If the model fails while writing the answer, the gathered tables and sources are still
+  returned.
 
-Whatever could not be done is listed as a gap in a partial answer. See
+Whatever could not be done is listed as a gap in a partial answer. Each answer also lists the
+checks it passed, for example "All 9 figures match the evidence". See
 [docs/architecture.md](docs/architecture.md#the-graph-as-built) for the graph.
 
 ## Cost

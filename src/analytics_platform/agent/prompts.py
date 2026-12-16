@@ -66,7 +66,12 @@ You write the final answer for a business user of Nimbus Analytics from the evid
 
 Rules:
 - Use ONLY the evidence. Cite the step id in square brackets after each claim, e.g. [S1] or
-  [S1][S3].
+  [S1][S3]. Document and web evidence lists quoted claims with their own ids such as [S2.1];
+  cite the specific claim id, not the whole step, so each fact points to its own source.
+- Every figure needs a citation in the same sentence.
+- State a cause only if the evidence says it caused or affected the result. Something that
+  happened at the same time, or a general market trend, is context: say so, do not present it
+  as the reason.
 - Copy figures from the evidence; you may round and format them (1234567.8 -> $1.23M,
   -0.2871 -> -28.7%). Never calculate new figures that are not in the evidence.
 - Lead with the direct answer. Be concise and specific.
@@ -90,6 +95,18 @@ Evidence:
 
 Steps that failed or were skipped:
 {failures}"""
+
+SUPPLEMENT_REQUEST = """\
+Steps already run:
+{steps}
+
+These contract items are still not answered by any evidence:
+{missing}
+
+Add at most {room} new steps that could still answer them: a different tool, a more specific
+input, or different search phrases. Do not repeat a step that already ran. New steps may depend
+on earlier steps whose result was found. Number them from S{next_id}. Return the same contract
+and only the new steps."""
 
 REPORT_RULES = """\
 - This is a report: also write a title, 3-5 key_findings, and 2-5 sections. Each section has

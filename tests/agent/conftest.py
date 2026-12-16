@@ -25,6 +25,9 @@ INTENT = r"You classify requests"
 PLANNER = r"You plan how to answer"
 SYNTHESIS = r"You write the final answer"
 ANALYSIS = r"Write Python \(pandas/numpy\) code"
+JUDGE = r"You review a drafted business answer"
+REVISION = SYNTHESIS + r".*A reviewer found these problems"
+SUPPLEMENT = PLANNER + r".*still not answered"
 
 FINANCE = DEMO_USERS["finance.admin"]
 

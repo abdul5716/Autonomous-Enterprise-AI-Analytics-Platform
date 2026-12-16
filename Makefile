@@ -1,6 +1,8 @@
 .PHONY: setup up down nuke health sandbox data ask lint fmt typecheck test check
 
-AS ?= finance.admin
+# Make's built-in AS is the assembler ("as"). A plain assignment overrides that
+# default and still lets `make ask AS=emea.sales` win from the command line.
+AS := finance.admin
 
 setup:
 	uv sync

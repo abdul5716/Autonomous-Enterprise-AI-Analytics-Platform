@@ -10,7 +10,14 @@ from typing import Any
 
 import pandas as pd
 
-from analytics_platform.agent.models import ChartData, Evidence, PlanStep, StepRun, TableData
+from analytics_platform.agent.models import (
+    ChartData,
+    Evidence,
+    EvidenceClaim,
+    PlanStep,
+    StepRun,
+    TableData,
+)
 from analytics_platform.agent.toolbox import Toolbox
 from analytics_platform.llm import Usage, track_usage
 from analytics_platform.reliability import CircuitOpenError, as_tool_error, retry_async
@@ -199,9 +206,20 @@ async def _documents(step: PlanStep, user: UserContext, toolbox: Toolbox) -> Evi
     answer = await _require(toolbox.documents, "documents").ask(
         step.input, user, queries=step.queries or None, expand=True
     )
+    claims = [
+        EvidenceClaim(
+            id=f"{step.id}.{n}",
+            statement=c.statement,
+            citations=_chunk_citations(c.chunk_ids, answer.citations),
+        )
+        for n, c in enumerate(answer.claims, start=1)
+    ]
     if answer.answered:
         lines = [answer.answer or ""]
-        lines += [f'- {c.statement} (quote: "{c.quote}")' for c in answer.claims]
+        lines += [
+            f'- [{ref.id}] {c.statement} (quote: "{c.quote}")'
+            for ref, c in zip(claims, answer.claims, strict=True)
+        ]
         sources = "; ".join(
             c.title + (f", {c.detail}" if c.detail else "") for c in answer.citations
         )
@@ -217,6 +235,7 @@ async def _documents(step: PlanStep, user: UserContext, toolbox: Toolbox) -> Evi
         found=answer.answered,
         summary=summary,
         citations=answer.citations,
+        claims=claims if answer.answered else [],
         warnings=answer.warnings,
         detail=jsonable(
             {
@@ -231,9 +250,21 @@ async def _web(step: PlanStep, user: UserContext, toolbox: Toolbox) -> Evidence:
     research = await _require(toolbox.web, "web").research(
         step.input, user, queries=step.queries or None
     )
+    by_source = {c.source_id: c for c in research.citations}
+    claims = [
+        EvidenceClaim(
+            id=f"{step.id}.{n}",
+            statement=f.statement,
+            citations=[by_source[s] for s in f.source_ids if s in by_source],
+        )
+        for n, f in enumerate(research.findings, start=1)
+    ]
     if research.answered:
         lines = [research.summary or ""]
-        lines += [f'- {f.statement} (quote: "{f.quote}")' for f in research.findings]
+        lines += [
+            f'- [{ref.id}] {f.statement} (quote: "{f.quote}")'
+            for ref, f in zip(claims, research.findings, strict=True)
+        ]
         lines += [f"Conflict: {c}" for c in research.conflicts]
         lines += [
             f"{s.source_id}: {s.page.title} ({s.kind}, {s.page.domain}, "
@@ -249,6 +280,7 @@ async def _web(step: PlanStep, user: UserContext, toolbox: Toolbox) -> Evidence:
         found=research.answered,
         summary=summary,
         citations=research.citations,
+        claims=claims if research.answered else [],
         warnings=research.warnings,
         detail=jsonable(
             {
@@ -258,6 +290,20 @@ async def _web(step: PlanStep, user: UserContext, toolbox: Toolbox) -> Evidence:
             }
         ),
     )
+
+
+def _chunk_citations(chunk_ids: Sequence[str], citations: Sequence[Citation]) -> list[Citation]:
+    """The document citations behind a claim; chunk "DOC-1@2#5" belongs to document "DOC-1 v2"."""
+    found: list[Citation] = []
+    for chunk_id in chunk_ids:
+        doc_id, _, rest = chunk_id.partition("@")
+        ref = f"{doc_id} v{rest.partition('#')[0]}"
+        match = next((c for c in citations if c.source_id == ref), None) or next(
+            (c for c in citations if c.source_id.split(" ")[0] == doc_id), None
+        )
+        if match is not None and match not in found:
+            found.append(match)
+    return found or list(citations)
 
 
 def _tables(deps: dict[str, Evidence]) -> dict[str, TableData]:

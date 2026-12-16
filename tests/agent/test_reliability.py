@@ -14,7 +14,7 @@ from analytics_platform.agent.models import (
     TableData,
 )
 from analytics_platform.agent.planning import check_plan, ensure_chart, prune
-from analytics_platform.agent.render import Numbering
+from analytics_platform.agent.render import Numbering, collapse_cumulative_draft
 from analytics_platform.agent.steps import jsonable
 from analytics_platform.config import Settings
 from analytics_platform.llm import FakeLLM
@@ -215,6 +215,34 @@ def test_numbering_assigns_numbers_in_order_of_first_use() -> None:
     assert numbering.apply("Missing [S3] and [S9].") == "Missing and."
     assert numbering.citations == [*web, SQL_CITATION]
     assert numbering.unknown == {"S3", "S9"}
+
+
+def test_cumulative_draft_keeps_only_the_finished_paragraph() -> None:
+    growing = "\n".join(
+        [
+            "Refunds are available within 14 days.",
+            "Refunds are available within 14 days. After that, the month is kept [S1].",
+            "Refunds are available within 14 days. After that, the month is kept [S1]. "
+            "Enterprise fees can be pro-rated [S1][S2].",
+        ]
+    )
+    assert collapse_cumulative_draft(growing).endswith("pro-rated [S1][S2].")
+    assert collapse_cumulative_draft(growing).count("Refunds are available") == 1
+
+    evidence = {
+        "S1": Evidence(
+            step_id="S1", tool="documents", found=True, summary="", citations=[PRICING_DOC]
+        ),
+        "S2": Evidence(
+            step_id="S2", tool="documents", found=True, summary="", citations=[SQL_CITATION]
+        ),
+    }
+    text = Numbering(evidence).apply(growing)
+    assert text.count("Refunds are available") == 1
+    assert text.endswith("pro-rated [1][2].")
+
+    separate = "Revenue fell in EMEA.\n\nThe refund window is 14 days."
+    assert collapse_cumulative_draft(separate) == separate
 
 
 def test_budget_reports_what_ran_out() -> None:

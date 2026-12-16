@@ -93,6 +93,36 @@ def ensure_chart(plan: Plan, intent: Intent) -> Plan:
     return plan.model_copy(update={"steps": [*plan.steps, chart]})
 
 
+def append_steps(existing: list[PlanStep], new: list[PlanStep]) -> list[PlanStep]:
+    """Add supplementary steps after the ones that ran, renumbered so ids never collide.
+
+    A dependency on an id the new steps define refers to the new step; otherwise it refers to
+    a step that already ran. A step that repeats one that already ran is dropped.
+    """
+
+    def key(step: PlanStep) -> tuple[str, str, tuple[str, ...]]:
+        return step.tool, step.input.strip().lower(), tuple(q.lower() for q in step.queries)
+
+    taken = {s.id for s in existing}
+    ran = {key(s): s.id for s in existing}
+    number = len(existing)
+    renamed: dict[str, str] = {}
+    added = []
+    for step in new:
+        if key(step) in ran:
+            renamed[step.id] = ran[key(step)]
+            continue
+        number += 1
+        while f"S{number}" in taken:
+            number += 1
+        new_id = f"S{number}"
+        taken.add(new_id)
+        depends_on = [renamed.get(d, d) for d in step.depends_on]
+        renamed[step.id] = new_id
+        added.append(step.model_copy(update={"id": new_id, "depends_on": depends_on}))
+    return [*existing, *added]
+
+
 def prune(plan: Plan, problems: dict[str, list[str]]) -> tuple[list[PlanStep], list[str]]:
     """Drop invalid steps and everything that depends on them; return kept steps and gaps."""
     dropped = {sid for sid in problems if sid}
