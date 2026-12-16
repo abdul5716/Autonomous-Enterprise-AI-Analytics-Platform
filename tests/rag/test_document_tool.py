@@ -1,10 +1,12 @@
 import json
 from collections.abc import Sequence
+from datetime import date
 
 from analytics_platform.llm import FakeLLM, Message
 from analytics_platform.security import DEMO_USERS
+from analytics_platform.tools.rag.models import RetrievedChunk
 from analytics_platform.tools.rag.retrieval import HybridRetriever
-from analytics_platform.tools.rag.tool import Claim, DocumentTool, check_claims
+from analytics_platform.tools.rag.tool import Claim, DocumentTool, check_claims, merge_results
 
 EMPLOYEE = DEMO_USERS["employee"]
 V3 = "POL-FIN-007@3.0#0"
@@ -158,3 +160,22 @@ def test_quote_matching_ignores_case_whitespace_and_markup(retriever: HybridRetr
     claim = Claim(statement="s", chunk_ids=[V3], quote="ANY single refund   above **$50,000**.")
 
     assert check_claims([claim], chunks) == {}
+
+
+def test_merge_keeps_each_searchs_best_passages() -> None:
+    def hit(doc: str, n: int, score: float) -> RetrievedChunk:
+        return RetrievedChunk(
+            chunk_id=f"{doc}@1#{n}", doc_id=doc, version="1", title=doc, doc_type="memo",
+            status="current", effective_date=date(2026, 1, 1), supersedes=None, section="s",
+            page=1, content="text", score=score,
+        )  # fmt: skip
+
+    strong = [hit("PRICING", n, 1.0 - n / 100) for n in range(5)]
+    weak = [hit("BATTLECARD", 0, 0.54), hit("BATTLECARD", 1, 0.25), hit("BATTLECARD", 2, 0.2)]
+
+    merged = merge_results([strong, weak], limit=4)
+
+    assert [c.chunk_id for c in merged] == [
+        "PRICING@1#0", "PRICING@1#1", "BATTLECARD@1#0", "BATTLECARD@1#1",
+    ]  # fmt: skip
+    assert merge_results([strong, strong], limit=3) == strong[:3]  # duplicates collapse

@@ -55,7 +55,7 @@ services:
     restart: unless-stopped
 
   phoenix:
-    image: arizephoenix/phoenix:latest
+    image: arizephoenix/phoenix:22.0.1
     container_name: aeap-phoenix
     ports:
       - "${PHOENIX_PORT:-6006}:6006"
@@ -63,6 +63,9 @@ services:
       - phoenix_data:/mnt/data
     environment:
       PHOENIX_WORKING_DIR: /mnt/data
+      # Local dev only: traces and the UI are open on localhost. With auth on, set
+      # PHOENIX_API_KEY in .env to a system key created in the Phoenix UI.
+      PHOENIX_ENABLE_AUTH: "false"
     restart: unless-stopped
 
 volumes:

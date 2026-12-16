@@ -16,6 +16,7 @@ from analytics_platform.tools.rag.retrieval import HybridRetriever, Retrieval
 logger = logging.getLogger(__name__)
 
 MAX_MERGED_CHUNKS = 8
+MIN_PER_QUERY = 2
 EVIDENCE_RANK = {"none": 0, "weak": 1, "strong": 2}
 
 GROUNDED_SYSTEM = """\
@@ -89,6 +90,33 @@ def check_claims(claims: list[Claim], chunks: dict[str, RetrievedChunk]) -> dict
     return problems
 
 
+def merge_results(
+    ranked: list[list[RetrievedChunk]], limit: int, per_query: int = MIN_PER_QUERY
+) -> list[RetrievedChunk]:
+    """The best passages across several searches, keeping each search's top `per_query`.
+
+    Relevance scores are not comparable across queries: a phrase whose best match scores 0.5
+    would otherwise lose every slot to another phrase's near-duplicates scoring 1.0.
+    """
+    best: dict[str, RetrievedChunk] = {}
+    for chunks in ranked:
+        for chunk in chunks:
+            if chunk.chunk_id not in best or chunk.score > best[chunk.chunk_id].score:
+                best[chunk.chunk_id] = chunk
+    reserved: list[str] = []
+    for chunks in ranked:
+        for chunk in chunks[:per_query]:
+            if chunk.chunk_id not in reserved and len(reserved) < limit:
+                reserved.append(chunk.chunk_id)
+    rest = sorted(
+        (c for c in best.values() if c.chunk_id not in reserved),
+        key=lambda c: c.score,
+        reverse=True,
+    )
+    chosen = [best[cid] for cid in reserved] + rest[: limit - len(reserved)]
+    return sorted(chosen, key=lambda c: c.score, reverse=True)
+
+
 def _passages(chunks: list[RetrievedChunk]) -> str:
     blocks = []
     for c in chunks:
@@ -120,12 +148,7 @@ class DocumentTool:
         results = await asyncio.gather(
             *(self.search(q, user, include_superseded=include_superseded) for q in queries)
         )
-        best: dict[str, RetrievedChunk] = {}
-        for result in results:
-            for chunk in result.chunks:
-                if chunk.chunk_id not in best or chunk.score > best[chunk.chunk_id].score:
-                    best[chunk.chunk_id] = chunk
-        chunks = sorted(best.values(), key=lambda c: c.score, reverse=True)[:MAX_MERGED_CHUNKS]
+        chunks = merge_results([r.chunks for r in results], MAX_MERGED_CHUNKS)
         top = max(results, key=lambda r: EVIDENCE_RANK[r.evidence])
         return Retrieval(
             query=" | ".join(queries),

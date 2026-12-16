@@ -47,6 +47,18 @@ async def test_metric_query_with_comparison(warehouse_settings: Settings) -> Non
     assert result.citation.source_type == "sql"
 
 
+async def test_filtered_metric_by_its_own_dimension_has_no_empty_group(
+    warehouse_settings: Settings,
+) -> None:
+    # Refunds by refund_reason: invoices have no reason, and must not show up as a NULL row.
+    tool = make_tool(warehouse_settings)
+    q = MetricQuery.model_validate({"metrics": ["refunds"], "dimensions": ["refund_reason"]})
+
+    result = await tool.run_metric_query(q, ADMIN)
+
+    assert result.rows == [{"refund_reason": "sla_credit", "refunds": 50.0}]
+
+
 async def test_region_scope_limits_rows_and_is_disclosed(warehouse_settings: Settings) -> None:
     q = MetricQuery.model_validate({"metrics": ["net_revenue"], "dimensions": ["region"]})
 

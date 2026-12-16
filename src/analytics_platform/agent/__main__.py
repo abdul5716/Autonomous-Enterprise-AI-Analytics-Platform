@@ -6,6 +6,7 @@ uv run python -m analytics_platform.agent "Why did revenue drop last quarter?" -
 import argparse
 import asyncio
 import logging
+import time
 from contextlib import AsyncExitStack
 
 from analytics_platform.agent.checkpoint import memory_checkpointer, postgres_checkpointer
@@ -15,6 +16,8 @@ from analytics_platform.agent.steps import table_text
 from analytics_platform.agent.toolbox import Toolbox
 from analytics_platform.config import get_settings
 from analytics_platform.llm import build_llm, track_usage
+from analytics_platform.observability.audit import PostgresAuditLog, audit_record
+from analytics_platform.observability.tracing import setup_tracing
 from analytics_platform.security import DEMO_USERS
 
 
@@ -54,7 +57,10 @@ async def main() -> None:
     logging.basicConfig(level=logging.WARNING)
 
     settings = get_settings()
+    setup_tracing(settings)
     llm = build_llm(settings)
+    user = DEMO_USERS[args.user]
+    started = time.monotonic()
     async with AsyncExitStack() as stack:
         checkpointer = (
             memory_checkpointer()
@@ -63,11 +69,18 @@ async def main() -> None:
         )
         service = AgentService(build_graph(Toolbox.build(llm, settings), checkpointer))
         with track_usage() as usage:
-            result = await service.ask(args.question, DEMO_USERS[args.user])
+            result = await service.ask(args.question, user)
             while result.status == "needs_clarification":
                 reply = await asyncio.to_thread(input, f"\n{result.clarifying_question}\n> ")
                 result = await service.clarify(result.thread_id, reply)
         show(result, verbose=not args.quiet)
+        if not args.memory:
+            audit = PostgresAuditLog(settings.postgres_dsn())
+            await audit.setup()
+            await audit.record(
+                audit_record(result, user=user, question=args.question, channel="cli",
+                             duration_s=time.monotonic() - started)
+            )  # fmt: skip
         print(
             f"\nLLM calls: {usage.calls} ({usage.cached_calls} cached), "
             f"cost ${usage.cost_usd:.4f}, thread {result.thread_id}"

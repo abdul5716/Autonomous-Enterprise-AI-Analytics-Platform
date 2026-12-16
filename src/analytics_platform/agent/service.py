@@ -14,6 +14,7 @@ from analytics_platform.agent.models import (
     Answer,
     Budget,
     Evidence,
+    Intent,
     PlanStep,
     StepRun,
     TraceEvent,
@@ -26,6 +27,7 @@ RECURSION_LIMIT = 60
 class RunResult(BaseModel):
     thread_id: str
     status: Literal["answered", "needs_clarification"]
+    intent: Intent | None = None
     answer: Answer | None = None
     clarifying_question: str | None = None
     plan: list[PlanStep] = []
@@ -78,6 +80,7 @@ class AgentService:
         values: dict[str, Any] = snapshot.values
         common: dict[str, Any] = {
             "thread_id": thread_id,
+            "intent": values.get("intent"),
             "plan": values.get("plan") or [],
             "runs": values.get("runs") or {},
             "evidence": values.get("evidence") or {},

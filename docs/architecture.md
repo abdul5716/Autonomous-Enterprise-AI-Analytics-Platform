@@ -217,6 +217,36 @@ sequenceDiagram
   state is checkpointed in Postgres, so the graph itself is durable. A shared job store such as
   Redis would be the step to run several API replicas.
 
+## Observability and evaluation
+
+```mermaid
+flowchart LR
+    subgraph run["Agent run"]
+        N[Graph nodes] --> S[Tool step spans]
+        N --> L[LiteLLM calls]
+    end
+    run -- OTLP/HTTP --> PX[(Phoenix)]
+    run -- one record per run --> AU[(Postgres audit.agent_runs)]
+    G[Golden datasets<br/>evals/datasets/*.yaml] --> R[Eval runners]
+    R -- same code paths --> run
+    R --> RES[evals/results/*.json<br/>SUMMARY.md]
+```
+
+- **Tracing:** with `TRACING_ENABLED=true`, OpenInference instrumentors trace every LangGraph node
+  and LiteLLM call (prompts, token counts, latency), and each plan step gets a TOOL span with its
+  input, output summary, attempts and status; failed steps are marked as errors. Spans nest under
+  the run, so one trace in Phoenix shows the whole plan. Off by default, so tests and CI emit
+  nothing.
+- **Audit log:** each finished run (API job or CLI question) appends one record to
+  `audit.agent_runs`: user, groups and region scope; question and request type; status and
+  confidence; each step's tool and outcome; cited sources; the SQL that ran; LLM and tool calls,
+  cost, duration, gaps and validation checks; and the error, if the run crashed. Writing a record
+  never fails the run it describes. Leadership can list recent records at `GET /audit`.
+- **Evaluations:** the runners call the same functions the agent does (`classify_intent`,
+  `SQLTool.ask`, `DocumentTool.search` and `ask`, the full graph), so a passing eval says
+  something about production behaviour. Scoring is plain Python, apart from the report rubric,
+  which uses the judge model.
+
 ## Key decisions
 
 - **The completion judge is deterministic.** An "answer contract" (a checklist of what a complete answer

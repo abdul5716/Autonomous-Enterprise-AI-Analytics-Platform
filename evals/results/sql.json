@@ -1,0 +1,376 @@
+{
+  "suite": "sql",
+  "mode": "full",
+  "started_at": "2026-12-16T18:52:59.439460Z",
+  "duration_s": 39.9,
+  "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+  "items": [
+    {
+      "id": "sql-01",
+      "passed": true,
+      "scores": {
+        "exact": true,
+        "row_recall": 1.0
+      },
+      "details": {
+        "method": "semantic",
+        "source": "warehouse",
+        "sql": "SELECT r.region_code AS region, SUM(f.amount_usd) AS net_revenue\nFROM fact_revenue f\nJOIN dim_date d ON f.date_key = d.date_key\nJOIN dim_region r ON f.region_key = r.region_key\nWHERE d.full_date >= ? AND d.full_date < ?\nGROUP BY 1\nHAVING (SUM(f.amount_usd)) IS NOT NULL\nORDER BY net_revenue DESC NULLS LAST\nLIMIT 1001",
+        "expected_rows": 4,
+        "predicted_rows": 4,
+        "matched_rows": 4,
+        "columns": [
+          "region",
+          "net_revenue"
+        ],
+        "preview": [
+          {
+            "region": "NA",
+            "net_revenue": 21877741.10999996
+          },
+          {
+            "region": "EMEA",
+            "net_revenue": 10723489.97
+          },
+          {
+            "region": "LATAM",
+            "net_revenue": 5326228.049999998
+          },
+          {
+            "region": "APAC",
+            "net_revenue": 4266650.4200000055
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sql-02-scoped",
+      "passed": true,
+      "scores": {
+        "exact": true,
+        "row_recall": 1.0
+      },
+      "details": {
+        "method": "semantic",
+        "source": "warehouse",
+        "sql": "SELECT r.region_code AS region, SUM(f.amount_usd) AS net_revenue\nFROM fact_revenue f\nJOIN dim_date d ON f.date_key = d.date_key\nJOIN dim_region r ON f.region_key = r.region_key\nWHERE d.full_date >= ? AND d.full_date < ?\n  AND r.region_code IN (?)\nGROUP BY 1\nHAVING (SUM(f.amount_usd)) IS NOT NULL\nORDER BY net_revenue DESC NULLS LAST\nLIMIT 1001",
+        "expected_rows": 1,
+        "predicted_rows": 1,
+        "matched_rows": 1,
+        "columns": [
+          "region",
+          "net_revenue"
+        ],
+        "preview": [
+          {
+            "region": "EMEA",
+            "net_revenue": 10723489.97
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sql-03",
+      "passed": true,
+      "scores": {
+        "exact": true,
+        "row_recall": 1.0
+      },
+      "details": {
+        "method": "semantic",
+        "source": "warehouse",
+        "sql": "SELECT SUM(f.amount_usd) AS net_revenue\nFROM fact_revenue f\nJOIN dim_date d ON f.date_key = d.date_key\nWHERE d.full_date >= ? AND d.full_date < ?\nORDER BY net_revenue DESC NULLS LAST\nLIMIT 1001",
+        "expected_rows": 1,
+        "predicted_rows": 1,
+        "matched_rows": 1,
+        "columns": [
+          "net_revenue"
+        ],
+        "preview": [
+          {
+            "net_revenue": 49519778.659999944
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sql-04",
+      "passed": true,
+      "scores": {
+        "exact": true,
+        "row_recall": 1.0
+      },
+      "details": {
+        "method": "semantic",
+        "source": "warehouse",
+        "sql": "SELECT -SUM(f.amount_usd) FILTER (WHERE f.refund_reason = 'sla_credit') AS sla_credits\nFROM fact_revenue f\nJOIN dim_date d ON f.date_key = d.date_key\nWHERE d.full_date >= ? AND d.full_date < ?\nORDER BY sla_credits DESC NULLS LAST\nLIMIT 1001",
+        "expected_rows": 1,
+        "predicted_rows": 1,
+        "matched_rows": 1,
+        "columns": [
+          "sla_credits"
+        ],
+        "preview": [
+          {
+            "sla_credits": 251290.87999999992
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sql-05",
+      "passed": true,
+      "scores": {
+        "exact": true,
+        "row_recall": 1.0
+      },
+      "details": {
+        "method": "semantic",
+        "source": "warehouse",
+        "sql": "SELECT f.refund_reason AS refund_reason, -SUM(f.amount_usd) FILTER (WHERE f.txn_type = 'refund') AS refunds\nFROM fact_revenue f\nJOIN dim_date d ON f.date_key = d.date_key\nWHERE d.full_date >= ? AND d.full_date < ?\nGROUP BY 1\nHAVING (-SUM(f.amount_usd) FILTER (WHERE f.txn_type = 'refund')) IS NOT NULL\nORDER BY refunds DESC\nLIMIT 1001",
+        "expected_rows": 4,
+        "predicted_rows": 4,
+        "matched_rows": 4,
+        "columns": [
+          "refund_reason",
+          "refunds"
+        ],
+        "preview": [
+          {
+            "refund_reason": "sla_credit",
+            "refunds": 251290.87999999992
+          },
+          {
+            "refund_reason": "billing_error",
+            "refunds": 215061.59
+          },
+          {
+            "refund_reason": "goodwill_credit",
+            "refunds": 152247.45999999996
+          },
+          {
+            "refund_reason": "prorated_cancellation",
+            "refunds": 35817.609999999986
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sql-06",
+      "passed": true,
+      "scores": {
+        "exact": true,
+        "row_recall": 1.0
+      },
+      "details": {
+        "method": "semantic",
+        "source": "warehouse",
+        "sql": "SELECT p.product_line AS product_line, SUM(f.amount_usd) AS net_revenue\nFROM fact_revenue f\nJOIN dim_date d ON f.date_key = d.date_key\nJOIN dim_product p ON f.product_key = p.product_key\nWHERE d.full_date >= ? AND d.full_date < ?\nGROUP BY 1\nHAVING (SUM(f.amount_usd)) IS NOT NULL\nORDER BY net_revenue DESC NULLS LAST\nLIMIT 1001",
+        "expected_rows": 2,
+        "predicted_rows": 2,
+        "matched_rows": 2,
+        "columns": [
+          "product_line",
+          "net_revenue"
+        ],
+        "preview": [
+          {
+            "product_line": "Core CRM",
+            "net_revenue": 159344368.48000142
+          },
+          {
+            "product_line": "Add-ons",
+            "net_revenue": 11405133.68999999
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sql-07",
+      "passed": true,
+      "scores": {
+        "exact": true,
+        "row_recall": 1.0
+      },
+      "details": {
+        "method": "semantic",
+        "source": "warehouse",
+        "sql": "SELECT COUNT(DISTINCT f.customer_key) FILTER (WHERE f.txn_type = 'invoice') AS billed_customers\nFROM fact_revenue f\nJOIN dim_date d ON f.date_key = d.date_key\nJOIN dim_region r ON f.region_key = r.region_key\nWHERE d.full_date >= ? AND d.full_date < ?\n  AND r.region_code IN (?)\nORDER BY billed_customers DESC NULLS LAST\nLIMIT 1001",
+        "expected_rows": 1,
+        "predicted_rows": 1,
+        "matched_rows": 1,
+        "columns": [
+          "billed_customers"
+        ],
+        "preview": [
+          {
+            "billed_customers": 406
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sql-08",
+      "passed": true,
+      "scores": {
+        "exact": true,
+        "row_recall": 1.0
+      },
+      "details": {
+        "method": "semantic",
+        "source": "warehouse",
+        "sql": "SELECT r.region_code AS region, SUM(b.amount_usd) AS budget\nFROM fact_budget b\nJOIN dim_date d ON b.date_key = d.date_key\nJOIN dim_region r ON b.region_key = r.region_key\nWHERE d.full_date >= ? AND d.full_date < ?\n  AND d.year || '-Q' || d.quarter IN (?)\nGROUP BY 1\nHAVING (SUM(b.amount_usd)) IS NOT NULL\nORDER BY budget DESC NULLS LAST\nLIMIT 1001",
+        "expected_rows": 4,
+        "predicted_rows": 4,
+        "matched_rows": 4,
+        "columns": [
+          "region",
+          "budget"
+        ],
+        "preview": [
+          {
+            "region": "NA",
+            "budget": 24219100.0
+          },
+          {
+            "region": "EMEA",
+            "budget": 16207000.0
+          },
+          {
+            "region": "APAC",
+            "budget": 6910700.0
+          },
+          {
+            "region": "LATAM",
+            "budget": 5594800.0
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sql-09",
+      "passed": true,
+      "scores": {
+        "exact": true,
+        "row_recall": 1.0
+      },
+      "details": {
+        "method": "semantic",
+        "source": "warehouse",
+        "sql": "SELECT d.year_month AS month, SUM(f.amount_usd) AS net_revenue\nFROM fact_revenue f\nJOIN dim_date d ON f.date_key = d.date_key\nWHERE d.full_date >= ? AND d.full_date < ?\nGROUP BY 1\nHAVING (SUM(f.amount_usd)) IS NOT NULL\nORDER BY month ASC\nLIMIT 1001",
+        "expected_rows": 6,
+        "predicted_rows": 6,
+        "matched_rows": 6,
+        "columns": [
+          "month",
+          "net_revenue"
+        ],
+        "preview": [
+          {
+            "month": "2026-01",
+            "net_revenue": 15686673.119999968
+          },
+          {
+            "month": "2026-02",
+            "net_revenue": 15858668.209999992
+          },
+          {
+            "month": "2026-03",
+            "net_revenue": 15973257.769999992
+          },
+          {
+            "month": "2026-04",
+            "net_revenue": 16435812.209999982
+          },
+          {
+            "month": "2026-05",
+            "net_revenue": 16585946.610000001
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sql-10",
+      "passed": true,
+      "scores": {
+        "exact": true,
+        "row_recall": 1.0
+      },
+      "details": {
+        "method": "semantic",
+        "source": "warehouse",
+        "sql": "SELECT c.company_name AS customer, SUM(f.amount_usd) AS net_revenue\nFROM fact_revenue f\nJOIN dim_customer c ON f.customer_key = c.customer_key\nJOIN dim_date d ON f.date_key = d.date_key\nWHERE d.full_date >= ? AND d.full_date < ?\nGROUP BY 1\nHAVING (SUM(f.amount_usd)) IS NOT NULL\nORDER BY net_revenue DESC\nLIMIT 6",
+        "expected_rows": 5,
+        "predicted_rows": 5,
+        "matched_rows": 5,
+        "columns": [
+          "customer",
+          "net_revenue"
+        ],
+        "preview": [
+          {
+            "customer": "Pugh, Henderson and Moon",
+            "net_revenue": 2108499.749999999
+          },
+          {
+            "customer": "Jackson-Ellis",
+            "net_revenue": 2096024.0399999996
+          },
+          {
+            "customer": "Alvarez-Alvarez PLC",
+            "net_revenue": 1973869.9999999998
+          },
+          {
+            "customer": "Lowery-Kennedy",
+            "net_revenue": 1881702.8399999992
+          },
+          {
+            "customer": "Bush-Vaughn",
+            "net_revenue": 1834863.36
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "id": "sql-11",
+      "passed": false,
+      "scores": {},
+      "details": {},
+      "error": "LLMError: All models failed. openrouter/nvidia/nemotron-3.5-super-vl:free: RateLimitError: litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797465600000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}},\"user_id\":\"user_3IQ9bhjYME5cOoVSgpc6sT2s58O\"} | openrouter/google/gemma-4-31b-it:free: RateLimitError: litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797465600000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}},\"user_id\":\"user_3IQ9bhjYME5cOoVSgpc6sT2s58O\"} | openrouter/google/gemma-4-26b-a4b-it:free: RateLimitError: litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797465600000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}},\"user_id\":\"user_3IQ9bhjYME5cOoVSgpc6sT2s58O\"}"
+    },
+    {
+      "id": "sql-12",
+      "passed": false,
+      "scores": {},
+      "details": {},
+      "error": "LLMError: All models failed. openrouter/nvidia/nemotron-3.5-super-vl:free: RateLimitError: litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797465600000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}},\"user_id\":\"user_3IQ9bhjYME5cOoVSgpc6sT2s58O\"} | openrouter/google/gemma-4-31b-it:free: RateLimitError: litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797465600000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}},\"user_id\":\"user_3IQ9bhjYME5cOoVSgpc6sT2s58O\"} | openrouter/google/gemma-4-26b-a4b-it:free: RateLimitError: litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797465600000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}},\"user_id\":\"user_3IQ9bhjYME5cOoVSgpc6sT2s58O\"}"
+    },
+    {
+      "id": "sql-13",
+      "passed": false,
+      "scores": {},
+      "details": {},
+      "error": "LLMError: All models failed. openrouter/nvidia/nemotron-3.5-super-vl:free: RateLimitError: litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797465600000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}},\"user_id\":\"user_3IQ9bhjYME5cOoVSgpc6sT2s58O\"} | openrouter/google/gemma-4-31b-it:free: RateLimitError: litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797465600000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}},\"user_id\":\"user_3IQ9bhjYME5cOoVSgpc6sT2s58O\"} | openrouter/google/gemma-4-26b-a4b-it:free: RateLimitError: litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit\",\"code\":429,\"metadata\":{\"headers\":{\"X-RateLimit-Limit\":\"50\",\"X-RateLimit-Remaining\":\"0\",\"X-RateLimit-Reset\":\"1797465600000\"},\"limit_source\":\"openrouter_free_tier_daily\",\"remedy_hint\":\"Wait for the daily reset (see X-RateLimit-Reset), or purchase credits to raise your free-model daily limit.\",\"provider_name\":null}},\"user_id\":\"user_3IQ9bhjYME5cOoVSgpc6sT2s58O\"}"
+    }
+  ],
+  "metrics": {
+    "execution_accuracy": 1.0,
+    "row_recall": 1.0,
+    "semantic_layer_share": 1.0,
+    "errors": 3.0,
+    "pass_rate": 0.7692307692307693
+  },
+  "llm_calls": 10,
+  "cached_calls": 10,
+  "cost_usd": 0.0
+}

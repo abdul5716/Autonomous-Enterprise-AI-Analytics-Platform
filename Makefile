@@ -1,8 +1,9 @@
-.PHONY: setup up down nuke health sandbox data ask api ui lint fmt typecheck test check
+.PHONY: setup up down nuke health sandbox data ask api ui eval eval-offline lint fmt typecheck test check
 
 # Make's built-in AS is the assembler ("as"). A plain assignment overrides that
 # default and still lets `make ask AS=emea.sales` win from the command line.
 AS := finance.admin
+SUITE := all
 
 setup:
 	uv sync
@@ -36,6 +37,12 @@ api:  # the agent API on http://127.0.0.1:8000 (docs at /docs)
 
 ui:  # the Streamlit chat on http://localhost:8501; needs `make api` running
 	uv run streamlit run src/analytics_platform/ui/app.py --server.headless true
+
+eval:  # make eval SUITE=routing; uses LLM calls (free tiers allow ~50 a day)
+	uv run python -m analytics_platform.evals --suite $(SUITE)
+
+eval-offline:  # retrieval and access-control eval; no LLM calls
+	uv run python -m analytics_platform.evals --suite documents --retrieval-only
 
 lint:
 	uv run ruff check .

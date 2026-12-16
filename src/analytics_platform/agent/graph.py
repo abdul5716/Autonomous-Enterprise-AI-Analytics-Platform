@@ -59,7 +59,7 @@ from analytics_platform.agent.validation import (
     strip_statements,
     validate_evidence,
 )
-from analytics_platform.llm import LLMError, Message, ModelTier, Usage, track_usage
+from analytics_platform.llm import BaseLLM, LLMError, Message, ModelTier, Usage, track_usage
 from analytics_platform.security import UserContext
 
 Node = Literal[
@@ -91,6 +91,18 @@ def _user_line(user: UserContext) -> str:
     return f"{user.display_name} (groups: {', '.join(user.groups) or 'none'}; sees {scope})"
 
 
+async def classify_intent(llm: BaseLLM, text: str, user: UserContext) -> Intent:
+    """Request type, output format and any blocking ambiguity; the router acts on this."""
+    messages: list[Message] = [
+        {
+            "role": "system",
+            "content": INTENT_SYSTEM.format(today=date.today().isoformat(), user=_user_line(user)),
+        },
+        {"role": "user", "content": text},
+    ]
+    return await llm.structured(messages, Intent, tier=ModelTier.FAST)
+
+
 def request_text(state: AgentState) -> str:
     """The question plus any clarification answers, as the tools should see it."""
     extra = state.get("clarifications") or []
@@ -103,19 +115,10 @@ def build_graph(
     llm, settings = toolbox.llm, toolbox.settings
 
     async def intent_node(state: AgentState) -> dict[str, Any]:
-        messages: list[Message] = [
-            {
-                "role": "system",
-                "content": INTENT_SYSTEM.format(
-                    today=date.today().isoformat(), user=_user_line(state["user"])
-                ),
-            },
-            {"role": "user", "content": request_text(state)},
-        ]
         budget = state.get("budget") or Budget.from_settings(settings)
         try:
             with track_usage() as usage:
-                intent = await llm.structured(messages, Intent, tier=ModelTier.FAST)
+                intent = await classify_intent(llm, request_text(state), state["user"])
         except LLMError as exc:
             return {
                 "budget": _charge(budget, usage),

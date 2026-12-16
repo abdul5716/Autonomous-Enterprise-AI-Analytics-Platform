@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from analytics_platform.api.app import create_app
 from analytics_platform.config import Settings
 from analytics_platform.llm import FakeLLM
+from analytics_platform.observability.audit import MemoryAuditLog
 from tests.agent.conftest import (
     INTENT,
     SYNTHESIS,
@@ -54,8 +55,13 @@ def llm() -> FakeLLM:
 
 
 @pytest.fixture
-def http(llm: FakeLLM, agent_settings: Settings) -> Iterator[TestClient]:
+def audit() -> MemoryAuditLog:
+    return MemoryAuditLog()
+
+
+@pytest.fixture
+def http(llm: FakeLLM, agent_settings: Settings, audit: MemoryAuditLog) -> Iterator[TestClient]:
     toolbox = make_toolbox(llm, agent_settings, sql=FakeSQL(), documents=FakeDocs(lambda q: REFUND))
-    app = create_app(agent_settings, service=service(toolbox))
+    app = create_app(agent_settings, service=service(toolbox), audit=audit)
     with TestClient(app) as client:
         yield client

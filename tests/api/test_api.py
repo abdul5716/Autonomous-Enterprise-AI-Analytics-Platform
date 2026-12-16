@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from analytics_platform.agent.models import TraceEvent
 from analytics_platform.agent.service import AgentService, RunResult
 from analytics_platform.api.jobs import JobManager
+from analytics_platform.observability.audit import MemoryAuditLog
 from analytics_platform.security import DEMO_USERS, UserContext
 from analytics_platform.ui.client import ApiClient, ServerEvent, parse_sse
 
@@ -202,3 +203,34 @@ async def test_finished_jobs_are_evicted_oldest_first() -> None:
         jobs.append(job)
     manager.submit("3", user)
     assert manager.get(jobs[0].id, user) is None and manager.get(jobs[2].id, user) is not None
+
+
+def test_finished_jobs_are_audited_and_only_leadership_reads_the_log(
+    http: TestClient, audit: MemoryAuditLog
+) -> None:
+    client = api(http, "emea.sales")
+    job = client.submit("What is the enterprise refund policy?")
+    follow(client, job["id"])
+
+    (record,) = audit.entries
+    assert (record.job_id, record.user_id, record.channel) == (job["id"], "emea.sales", "api")
+    assert record.status == "complete" and record.request_type == "document_qa"
+
+    denied = http.get("/audit", headers={"X-Demo-User": "emea.sales"})
+    assert denied.status_code == 403
+    listed = http.get("/audit", params={"limit": 5}, headers={"X-Demo-User": "finance.admin"})
+    assert listed.status_code == 200 and [r["job_id"] for r in listed.json()] == [job["id"]]
+
+
+async def test_a_crashed_job_is_audited_with_its_error() -> None:
+    agent = GatedService(fail=True)
+    agent.gate.set()
+    audit = MemoryAuditLog()
+    manager = JobManager(agent, audit=audit)
+    job = manager.submit("one", DEMO_USERS["finance.admin"])
+    assert job.task is not None
+    await job.task
+
+    (record,) = audit.entries
+    assert record.status == "error" and record.error is not None
+    assert job.error == "The agent stopped unexpectedly. Please try again."  # users never see it

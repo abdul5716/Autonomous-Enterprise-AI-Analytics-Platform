@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from analytics_platform.agent.models import TraceEvent
 from analytics_platform.agent.service import AgentService, RunResult
+from analytics_platform.observability.audit import AuditLog, audit_record
 from analytics_platform.security import UserContext
 
 logger = logging.getLogger(__name__)
@@ -85,9 +86,15 @@ class JobManager:
     """
 
     def __init__(
-        self, service: AgentService, *, max_concurrent: int = 2, max_jobs: int = 200
+        self,
+        service: AgentService,
+        *,
+        max_concurrent: int = 2,
+        max_jobs: int = 200,
+        audit: AuditLog | None = None,
     ) -> None:
         self.service = service
+        self.audit = audit
         self.max_jobs = max_jobs
         self._slots = asyncio.Semaphore(max_concurrent)
         self._jobs: OrderedDict[str, Job] = OrderedDict()
@@ -163,9 +170,10 @@ class JobManager:
         except asyncio.CancelledError:
             await self._fail(job, "The job was cancelled because the server stopped.")
             raise
-        except Exception:
+        except Exception as exc:
             logger.exception("Job %s failed", job.id)
             await self._fail(job, "The agent stopped unexpectedly. Please try again.")
+            await self._audit(job, None, error=f"{type(exc).__name__}: {exc}")
             return
         job.result = result
         status: JobStatus = (
@@ -178,6 +186,17 @@ class JobManager:
             {"status": status, "clarifying_question": result.clarifying_question},
             status=status,
         )
+        if status == "done":
+            await self._audit(job, result)
+
+    async def _audit(self, job: Job, result: RunResult | None, error: str | None = None) -> None:
+        if self.audit is None:
+            return
+        duration = (datetime.now(UTC) - job.created_at).total_seconds()
+        await self.audit.record(
+            audit_record(result, user=job.user, question=job.question, channel="api",
+                         duration_s=duration, job_id=job.id, error=error)
+        )  # fmt: skip
 
     async def _fail(self, job: Job, message: str) -> None:
         job.error = message

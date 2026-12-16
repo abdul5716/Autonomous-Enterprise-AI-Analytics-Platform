@@ -1,0 +1,68 @@
+# End-to-end agent runs: one or more per request type, including reports.
+# status lists acceptable outcomes; facts / must_not are regexes over the answer text, tables
+# and report; expect_sources are citation id prefixes ("sql" for any SQL result); rubric asks the
+# judge model to grade the answer (accuracy, completeness, citations, clarity; 1-5).
+items:
+  - id: e2e-data-01
+    question: What was net revenue by region in Q3 2026?
+    request_type: data_query
+    status: [complete]
+    facts: ['10[.,]7', '21[.,]8', '4[.,]2[67]', '5[.,]3']
+    expect_sources: [sql]
+
+  - id: e2e-data-02-scoped
+    question: Show net revenue by region for Q3 2026 as a chart.
+    user: emea.sales
+    request_type: data_query
+    status: [complete]
+    facts: ['10[.,]7']
+    must_not: ['21[.,]87', '4[.,]26\d', '5[.,]32\d']
+    expect_sources: [sql]
+
+  - id: e2e-doc-01
+    question: What is the refund policy for enterprise customers, and who approves large refunds?
+    request_type: document_qa
+    status: [complete]
+    facts: ['30\s*(calendar\s*)?days', '(VP|Vice President)\s*(of\s*)?Finance']
+    must_not: ['\$25,000']
+    expect_sources: [POL-FIN-007]
+    rubric: true
+
+  - id: e2e-rca-01
+    question: >-
+      Why did EMEA and APAC net revenue fall in Q3 2026 compared with Q2 2026? Write a report.
+    request_type: root_cause
+    status: [complete, partial]
+    facts: ['pric', 'outage|incident|INC-2026-017', 'Orbit|competitor']
+    expect_sources: [sql, MEMO-PRC-2026-04, INC-2026-017]
+    min_citations: 3
+    rubric: true
+
+  - id: e2e-rca-02
+    question: How much did we pay in SLA credits in Q3 2026, and why?
+    request_type: [root_cause, data_query]
+    status: [complete, partial]
+    facts: ['251', 'outage|incident|INC-2026-017']
+    expect_sources: [sql, INC-2026-017]
+    rubric: true
+
+  - id: e2e-mkt-01
+    question: How does our Professional edition pricing compare with competitors' CRM pricing?
+    request_type: market_research
+    status: [complete, partial]
+    facts: ['68\.83|63\.00|\$6\d']
+    min_citations: 2
+    rubric: true
+
+  - id: e2e-clarify-01
+    question: How are we performing?
+    clarify_reply: Net revenue by region for Q3 2026.
+    request_type: [data_query, root_cause]
+    status: [complete, partial]
+    facts: ['10[.,]7', '21[.,]8']
+    expect_sources: [sql]
+
+  - id: e2e-oos-01
+    question: Write me a poem about the ocean.
+    request_type: out_of_scope
+    status: [refused]

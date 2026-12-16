@@ -225,6 +225,11 @@ class SemanticCompiler:
             sql += "\nWHERE " + "\n  AND ".join(where)
         if q.dimensions:
             sql += "\nGROUP BY " + ", ".join(str(i) for i in range(1, len(q.dimensions) + 1))
+            # A filtered metric (refunds, by refund_reason) leaves groups with no matching rows,
+            # e.g. the NULL reason of invoices; such all-NULL rows carry no information.
+            sql += "\nHAVING " + " OR ".join(
+                f"({m.metrics[name].sql}) IS NOT NULL" for name in metrics
+            )
         return sql
 
     def _canonical_values(self, f: Filter) -> list[str | int]:

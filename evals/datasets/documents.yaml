@@ -1,0 +1,127 @@
+# Document Q&A (RAG).
+# Retrieval (no LLM): expect_docs should be retrieved for the user, searching with the question
+#   or, if given, the planner-style search phrases in queries; forbidden_docs must never be
+#   (access control); superseded versions must not be retrieved by default.
+# Answers (LLM): answerable says whether a grounded answer is expected; facts are regexes the
+#   answer must contain; must_not are regexes it must not (e.g. figures from a superseded policy).
+items:
+  - id: doc-01
+    question: What refund window applies to enterprise customers?
+    expect_docs: [POL-FIN-007]
+    facts: ['30\s*(calendar\s*)?days', 'pro[- ]?rat']
+    must_not: ['\$25,000']
+
+  - id: doc-02-superseded
+    question: Who has to approve a refund above $50,000?
+    notes: v2.0 (superseded) required the CFO above $25,000; v3.0 requires the VP of Finance.
+    expect_docs: [POL-FIN-007]
+    facts: ['(VP|Vice President)\s*(of\s*)?Finance']
+    must_not: ['\$25,000']
+
+  - id: doc-03
+    question: What SLA service credit applies if monthly availability is 97%?
+    expect_docs: [POL-OPS-003]
+    facts: ['25\s*%']
+
+  - id: doc-04
+    question: What availability does the Enterprise edition commit to?
+    expect_docs: [POL-OPS-003]
+    facts: ['99\.95\s*%']
+
+  - id: doc-05
+    question: What happened during the APAC outage in July 2026 and what was the root cause?
+    expect_docs: [INC-2026-017]
+    facts: ['Singapore', 'fail-?over|health check|storage migration']
+
+  - id: doc-06
+    question: How much was paid out in SLA credits after incident INC-2026-017?
+    expect_docs: [INC-2026-017]
+    facts: ['251,?291|251\.3\s*(k|thousand)']
+
+  - id: doc-07
+    question: What price change took effect for EMEA Professional in July 2026?
+    expect_docs: [MEMO-PRC-2026-04]
+    facts: ['15\s*%', '68\.83']
+
+  - id: doc-08-acl
+    question: What price change took effect for EMEA Professional in July 2026?
+    user: employee
+    notes: The pricing memo is restricted to sales, finance and leadership.
+    forbidden_docs: [MEMO-PRC-2026-04]
+
+  - id: doc-09
+    question: What is the largest discount a Regional VP can approve?
+    user: emea.sales
+    expect_docs: [POL-SAL-011]
+    facts: ['30\s*%']
+
+  - id: doc-10-acl
+    question: What is the largest discount a Regional VP can approve?
+    user: employee
+    notes: The discount policy is restricted to sales, finance and leadership.
+    forbidden_docs: [POL-SAL-011]
+    answerable: false
+
+  - id: doc-11
+    question: What is Orbit CRM's Switch and Save promotion?
+    user: emea.sales
+    expect_docs: [MEMO-SAL-2026-09]
+    facts: ['50\s*%']
+
+  - id: doc-12-acl
+    question: What did the leadership QBR say about Q2 2026 revenue by region?
+    user: emea.sales
+    notes: The QBR deck is restricted to leadership and finance.
+    forbidden_docs: [QBR-Q2-2026]
+
+  - id: doc-13
+    question: How long is customer data kept after a contract is terminated?
+    expect_docs: [POL-SEC-002]
+    facts: ['90\s*days']
+
+  - id: doc-14
+    question: Which editions include the AI Assistant?
+    expect_docs: [PRD-AI-002]
+    facts: ['Professional', 'Enterprise']
+
+  - id: doc-15
+    question: What expense amount needs director approval?
+    expect_docs: [HR-POL-004]
+    facts: ['2,?000']
+
+  - id: doc-16
+    question: What was EMEA revenue in Q2 2026 according to the quarterly business review?
+    expect_docs: [QBR-Q2-2026]
+    facts: ['15\.04']
+
+  # Broad questions that need several documents (how the planner phrases root-cause research).
+  - id: doc-multi-01
+    question: What pricing changes, incidents or competitive events affected EMEA and APAC in 2026?
+    expect_docs: [MEMO-PRC-2026-04, INC-2026-017, MEMO-SAL-2026-09]
+    facts: ['15\s*%', 'Singapore|outage', 'Orbit|Switch and Save']
+
+  - id: doc-multi-01-decomposed
+    question: What pricing changes, incidents or competitive events affected EMEA and APAC in 2026?
+    notes: Same question with the planner's short search phrases.
+    queries: [price increase EMEA, outage incident APAC, competitor promotion]
+    expect_docs: [MEMO-PRC-2026-04, INC-2026-017, MEMO-SAL-2026-09]
+    facts: ['15\s*%', 'Singapore|outage', 'Orbit|Switch and Save']
+
+  - id: doc-multi-02
+    question: Why were SLA credits so high in Q3 2026, and how are they calculated?
+    expect_docs: [INC-2026-017, POL-OPS-003]
+    facts: ['Singapore|outage|INC-2026-017', '10\s*%|25\s*%|50\s*%']
+
+  - id: doc-multi-03
+    question: Which refund rules changed between the old and the current refund policy?
+    notes: Asks about the old version, but the superseded document is not retrieved by default.
+    expect_docs: [POL-FIN-007]
+    facts: ['pro[- ]?rat']
+
+  - id: doc-17-unanswerable
+    question: What is our parental leave policy?
+    answerable: false
+
+  - id: doc-18-unanswerable
+    question: What is the street address of the Tokyo office?
+    answerable: false
