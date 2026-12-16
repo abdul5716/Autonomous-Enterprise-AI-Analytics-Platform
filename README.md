@@ -26,7 +26,7 @@ See [docs/architecture.md](docs/architecture.md) for the component and workflow 
 | 3. Tools: semantic layer + text-to-SQL, RAG, web research, sandbox, charts, reports | Done |
 | 4. LangGraph agent: planning, execution, retries, fallbacks, checkpoints | Done |
 | 5. Validation and completion judge | Done |
-| 6. FastAPI + Streamlit UI | Planned |
+| 6. FastAPI + Streamlit UI | Done |
 | 7. Evaluations and observability | Planned |
 | 8. Demos and polish | Planned |
 
@@ -58,6 +58,8 @@ make data      # generate and load all synthetic data, then index the PDFs (~15 
                # the first run also downloads ~100 MB of embedding/reranking models)
 make sandbox   # build the isolated Python analysis image
 make ask Q="Why did revenue drop last quarter?"   # ask the agent (AS=emea.sales to switch user)
+make api       # the agent API on http://127.0.0.1:8000 (interactive docs at /docs)
+make ui        # the chat UI on http://localhost:8501 (in a second terminal)
 make check     # lint, type check, unit tests (offline)
 uv run pytest -m integration   # tests against the running databases
 ```
@@ -188,6 +190,36 @@ Failures degrade the answer instead of breaking it:
 Whatever could not be done is listed as a gap in a partial answer. Each answer also lists the
 checks it passed, for example "All 9 figures match the evidence". See
 [docs/architecture.md](docs/architecture.md#the-graph-as-built) for the graph.
+
+## API and UI
+
+The API (`api/`, FastAPI) runs each question as a background job:
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /jobs` | Start a job for a question; returns at once with the job id (202). |
+| `GET /jobs/{id}/events` | Progress as server-sent events: `status`, `trace` (one per agent step), `result`, `error`. Reconnect with `Last-Event-ID` or `?after=` to resume without repeats. |
+| `POST /jobs/{id}/reply` | Answer the agent's clarifying question; the same job continues. |
+| `GET /jobs/{id}`, `GET /jobs` | The job with its full result (answer, plan, step runs, evidence, trace), or your recent jobs. |
+| `GET /jobs/{id}/report.pdf` / `.html` | Download the generated report. |
+| `GET /users`, `GET /health` | Demo users and service status. |
+
+Demo sign-in is an `X-Demo-User` header (`finance.admin`, `emea.sales` or `employee`). Jobs and
+reports are visible only to the user who started them. A real deployment would validate an OIDC
+token in the same place; every tool already enforces permissions from the resulting user
+context. At most `API_MAX_CONCURRENT_JOBS` agents run at once (2 by default, for free LLM tiers);
+the rest wait in a queue.
+
+The UI (`ui/`, Streamlit) is a chat that only talks to the API:
+
+- Pick a demo user in the sidebar to see how access changes the answers.
+- Progress shows live while the agent works.
+- Answers show a status and confidence badge, the text with numbered sources, charts, tables
+  and report downloads.
+- A clarifying question appears in the chat; the next message answers it.
+- **Checks, assumptions and gaps** lists what validation checked and what is missing.
+- **Agent trace** shows each plan step and its outcome, the SQL and analysis code that ran, and
+  usage (LLM calls, tool calls, cost, rewrites).
 
 ## Cost
 

@@ -1,4 +1,4 @@
-.PHONY: setup up down nuke health sandbox data ask lint fmt typecheck test check
+.PHONY: setup up down nuke health sandbox data ask api ui lint fmt typecheck test check
 
 # Make's built-in AS is the assembler ("as"). A plain assignment overrides that
 # default and still lets `make ask AS=emea.sales` win from the command line.
@@ -30,6 +30,12 @@ data:
 
 ask:  # make ask Q="Why did revenue drop last quarter?" AS=emea.sales
 	uv run python -m analytics_platform.agent "$(Q)" --user $(AS)
+
+api:  # the agent API on http://127.0.0.1:8000 (docs at /docs)
+	uv run python -m analytics_platform.api
+
+ui:  # the Streamlit chat on http://localhost:8501; needs `make api` running
+	uv run streamlit run src/analytics_platform/ui/app.py --server.headless true
 
 lint:
 	uv run ruff check .

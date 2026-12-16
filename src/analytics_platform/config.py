@@ -103,6 +103,15 @@ class Settings(BaseSettings):
     agent_max_supplements: int = 1  # extra planning rounds for unmet contract items
     agent_grounding_judge: bool = True
 
+    # API and UI
+    api_host: str = "127.0.0.1"
+    api_port: int = 8000
+    api_checkpointer: Literal["postgres", "memory"] = "postgres"
+    api_max_concurrent_jobs: int = 2  # free LLM tiers rate-limit hard; raise with paid models
+    api_max_jobs: int = 200  # finished jobs kept in memory for polling and report downloads
+    api_heartbeat_s: float = 15.0
+    ui_api_url: str = "http://127.0.0.1:8000"
+
     def postgres_dsn(self, *, read_only: bool = False) -> str:
         user, password = (
             (self.postgres_ro_user, self.postgres_ro_password)

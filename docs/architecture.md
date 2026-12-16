@@ -174,6 +174,49 @@ Each executor wave runs every step whose dependencies are done, concurrently. In
 State is checkpointed in Postgres (schema `agent`) after every node. The deserialiser only
 accepts the agent's own state types.
 
+## API and job flow
+
+Agent runs take from seconds to minutes, so the API never holds a request open for one. A
+question becomes a background job, and the client follows its progress over server-sent events:
+
+```mermaid
+sequenceDiagram
+    participant UI as Streamlit UI
+    participant API as FastAPI
+    participant JM as Job manager
+    participant G as Agent graph
+    UI->>API: POST /jobs {question} (X-Demo-User)
+    API->>JM: submit
+    JM-->>API: job (queued)
+    API-->>UI: 202 {id}
+    UI->>API: GET /jobs/{id}/events
+    JM->>G: astream(updates), when a slot is free
+    loop each node finishes
+        G-->>JM: trace events
+        JM-->>UI: event: trace
+    end
+    G-->>JM: done, or paused by interrupt()
+    JM-->>UI: event: result, event: status (done / needs_clarification)
+    opt clarification
+        UI->>API: POST /jobs/{id}/reply
+        JM->>G: Command(resume=reply)
+        UI->>API: GET /jobs/{id}/events?after=N
+    end
+```
+
+- **Event log:** each job keeps an ordered event log. A progress stream replays the log from
+  `Last-Event-ID` (or `?after=`), then follows new events, with keep-alive comments every 15
+  seconds. A dropped connection resumes without losing or repeating events.
+- **Concurrency:** a semaphore caps concurrent agent runs (`API_MAX_CONCURRENT_JOBS`); the
+  others wait, and the UI shows that they are queued.
+- **Ownership:** jobs and report downloads are scoped to the user who started them. Other users
+  get a 404, not a 403, so job ids reveal nothing.
+- **Failures:** a crashed run becomes a `failed` job with a generic message; the details go to
+  the server log only.
+- **Persistence:** job records are in memory, capped at `API_MAX_JOBS` finished jobs. The agent's
+  state is checkpointed in Postgres, so the graph itself is durable. A shared job store such as
+  Redis would be the step to run several API replicas.
+
 ## Key decisions
 
 - **The completion judge is deterministic.** An "answer contract" (a checklist of what a complete answer
