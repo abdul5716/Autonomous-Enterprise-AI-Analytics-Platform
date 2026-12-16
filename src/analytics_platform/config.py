@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     # Expected answers for evals. Never exposed to the agent's tools.
     answer_key_path: str = "data/generated/answer_key.json"
     phoenix_url: str = "http://localhost:6006"
+    phoenix_project: str = "nimbus-agent"
+    phoenix_api_key: SecretStr | None = None
+    tracing_enabled: bool = False
 
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_dim: int = 384
@@ -107,6 +110,7 @@ class Settings(BaseSettings):
     api_host: str = "127.0.0.1"
     api_port: int = 8000
     api_checkpointer: Literal["postgres", "memory"] = "postgres"
+    audit_log: Literal["postgres", "memory"] = "postgres"
     api_max_concurrent_jobs: int = 2  # free LLM tiers rate-limit hard; raise with paid models
     api_max_jobs: int = 200  # finished jobs kept in memory for polling and report downloads
     api_heartbeat_s: float = 15.0

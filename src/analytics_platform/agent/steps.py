@@ -20,6 +20,7 @@ from analytics_platform.agent.models import (
 )
 from analytics_platform.agent.toolbox import Toolbox
 from analytics_platform.llm import Usage, track_usage
+from analytics_platform.observability.tracing import end_tool_span, tool_span
 from analytics_platform.reliability import CircuitOpenError, as_tool_error, retry_async
 from analytics_platform.security import UserContext
 from analytics_platform.tools.base import Citation, ErrorKind, ToolError
@@ -75,6 +76,21 @@ async def execute_step(
     step: PlanStep, deps: dict[str, Evidence], user: UserContext, toolbox: Toolbox
 ) -> tuple[Evidence | None, StepRun, Usage]:
     """Run a step to completion or classified failure. Never raises for tool errors."""
+    with tool_span(step.id, step.tool, step.input) as span:
+        evidence, run, usage = await _execute_step(step, deps, user, toolbox)
+        end_tool_span(
+            span,
+            status=run.status if evidence is None or evidence.found else "no result",
+            attempts=run.attempts,
+            output=evidence.summary if evidence is not None else "",
+            error=run.error,
+        )
+    return evidence, run, usage
+
+
+async def _execute_step(
+    step: PlanStep, deps: dict[str, Evidence], user: UserContext, toolbox: Toolbox
+) -> tuple[Evidence | None, StepRun, Usage]:
     run = StepRun(step_id=step.id)
     started = time.monotonic()
     breaker = toolbox.breaker

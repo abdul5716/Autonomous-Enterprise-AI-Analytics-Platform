@@ -27,7 +27,7 @@ See [docs/architecture.md](docs/architecture.md) for the component and workflow 
 | 4. LangGraph agent: planning, execution, retries, fallbacks, checkpoints | Done |
 | 5. Validation and completion judge | Done |
 | 6. FastAPI + Streamlit UI | Done |
-| 7. Evaluations and observability | Planned |
+| 7. Evaluations and observability | Done |
 | 8. Demos and polish | Planned |
 
 ## Tech stack
@@ -202,6 +202,7 @@ The API (`api/`, FastAPI) runs each question as a background job:
 | `POST /jobs/{id}/reply` | Answer the agent's clarifying question; the same job continues. |
 | `GET /jobs/{id}`, `GET /jobs` | The job with its full result (answer, plan, step runs, evidence, trace), or your recent jobs. |
 | `GET /jobs/{id}/report.pdf` / `.html` | Download the generated report. |
+| `GET /audit` | Recent agent runs across users, from the audit log (leadership only). |
 | `GET /users`, `GET /health` | Demo users and service status. |
 
 Demo sign-in is an `X-Demo-User` header (`finance.admin`, `emea.sales` or `employee`). Jobs and
@@ -221,6 +222,69 @@ The UI (`ui/`, Streamlit) is a chat that only talks to the API:
 - **Agent trace** shows each plan step and its outcome, the SQL and analysis code that ran, and
   usage (LLM calls, tool calls, cost, rewrites).
 
+## Evaluations and observability
+
+### Golden datasets and runners
+
+Golden datasets live in `evals/datasets/` (YAML). Each suite has a runner that calls the same
+code the agent uses:
+
+| Suite | Items | What is scored |
+|---|---|---|
+| `routing` | 26 | Request type (all five), output format, and whether a vague request asks for clarification. |
+| `sql` | 13 | Execution accuracy: the SQL tool's result must contain the result of a hand-written reference query (same rows; numbers within 0.1%; extra columns allowed). Includes a row-level-security item and a free-form SQL item. |
+| `documents` | 22 | Retrieval recall@5 and MRR; access-control leaks; superseded versions retrieved. Answers: answered or declined as expected, fact recall, figures from a superseded policy (`must_not`), faithfulness (share of quoted claims that verify), and citation precision. |
+| `agent` | 8 | End to end, across all four request types plus a refusal, a clarification and a report: status, request type, fact recall, expected sources, and a judge-model rubric (accuracy, completeness, citations, clarity, 1 to 5). |
+
+```bash
+make eval-offline            # retrieval + access control, no LLM calls
+make eval SUITE=routing      # routing | sql | documents | agent | all
+uv run python -m analytics_platform.evals --suite agent --ids e2e-doc-01 --no-rubric
+```
+
+Each run writes `evals/results/<suite>.json` (every item's scores and details) and regenerates
+[`evals/results/SUMMARY.md`](evals/results/SUMMARY.md). CI never calls an LLM. The unit tests run
+the runners with `FakeLLM` and check that the golden files are valid. The live routing eval is a
+manually started GitHub workflow (`.github/workflows/evals.yml`).
+
+### Results
+
+Measured on the free OpenRouter tier (`nvidia/nemotron-3.5-super-vl:free`); December 2026:
+
+| Suite | Result |
+|---|---|
+| Routing | 26/26: request type 100%, output format 100%, clarification 100% |
+| Text-to-SQL | 10/10 scored items exactly right (all through the semantic layer). 3 items were not scored: the free tier's daily request limit ran out. |
+| Retrieval (no LLM) | recall@5 96%, MRR 94%, 0 access-control leaks, 0 superseded versions retrieved (20/22 items pass) |
+| Document answers | Not run yet (daily free-tier limit): `make eval SUITE=documents` |
+| End to end + rubric | Not run yet (daily free-tier limit): `make eval SUITE=agent` |
+
+What the evals found and changed:
+
+- **A semantic-layer bug.** "Refunds by refund reason" returned an extra row with a NULL reason,
+  because invoices have no reason. Grouped metric queries now drop rows where every metric is
+  NULL; a regression test covers it.
+- **Retrieval merging.** When the agent searches with several short phrases, results were merged
+  by raw relevance score. One phrase's near-duplicate matches (score 1.0) could push out
+  everything another phrase found (0.5). Each phrase now keeps its two best passages.
+- **A known gap.** For a broad question about EMEA and APAC events, retrieval finds the pricing
+  memo and the outage report but not the competitor field memo. The reranker scores that memo
+  near zero for generic phrases like "competitor promotion"; it is found for "Orbit CRM
+  promotion". Root-cause answers then rely on the sales battlecard. The item stays in the golden
+  set as a failing case.
+
+### Tracing and audit
+
+- **Tracing:** `TRACING_ENABLED=true` sends OpenTelemetry traces to Phoenix
+  (http://localhost:6006, project `nimbus-agent`). One trace per run: every LangGraph node, every
+  LiteLLM call (prompt, tokens, latency) and a TOOL span per plan step (input, output summary,
+  attempts, status).
+- **Audit log:** every finished run (API job or CLI question) appends a record to Postgres
+  `audit.agent_runs`. It holds who asked, under which groups and region scope; the request type,
+  status and confidence; each step's tool and outcome; cited sources; the SQL that ran; LLM and
+  tool calls, cost and duration; gaps, checks and any crash. `GET /audit` lists recent records,
+  for leadership only.
+
 ## Cost
 
 Built to run for a few dollars in total:
@@ -229,6 +293,7 @@ Built to run for a few dollars in total:
 - LLM responses at temperature 0 are cached in Redis, so repeated demos are nearly free.
 - Model tiers send routing and classification to the cheapest model.
 - CI and unit tests use `FakeLLM` and never call a paid API.
+- The full eval set is about 150 LLM calls; cached responses make re-runs free.
 
 ## Project layout
 
@@ -239,6 +304,10 @@ src/analytics_platform/
   llm/             LLM client: tiers, retries, fallback, cache, usage tracking, FakeLLM
   security.py      user context: groups, region scope, demo users
   agent/           LangGraph graph, planning checks, step execution, rendering, checkpoints, CLI
+  api/             FastAPI gateway: background jobs, SSE progress, reports, audit endpoint
+  ui/              Streamlit chat client
+  observability/   Phoenix tracing (OpenTelemetry), audit log
+  evals/           golden-dataset loader, scoring, runners, results report, CLI
   reliability/     retries with backoff, circuit breaker
   tools/sql/       semantic layer compiler, period resolver, SQL guard, data sources, SQL tool
   tools/rag/       PDF parsing, chunking, embeddings, pgvector store, hybrid retrieval, Q&A
@@ -247,6 +316,8 @@ src/analytics_platform/
   tools/charts.py  chart specs, suggestions, Vega-Lite rendering
   tools/report/    report model, citation checks, HTML/PDF rendering
 semantic_layer/    governed metric and dimension definitions
+evals/datasets/    golden datasets (routing, sql, documents, agent)
+evals/results/     latest eval results per suite, SUMMARY.md
 src/data_gen/      synthetic data: simulation, Postgres/Oracle loaders, warehouse ETL, PDFs
 infra/postgres/    database init (schemas, pgvector, read-only analyst role)
 infra/sandbox/     analysis sandbox image

@@ -1,0 +1,412 @@
+{
+  "suite": "documents",
+  "mode": "retrieval",
+  "started_at": "2026-12-16T18:53:17.388082Z",
+  "duration_s": 12.3,
+  "model": null,
+  "items": [
+    {
+      "id": "doc-01",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "POL-FIN-007",
+          "GUIDE-CS-001",
+          "INC-2026-017"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-02-superseded",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "POL-FIN-007",
+          "HR-POL-004"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-03",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "POL-OPS-003",
+          "INC-2026-017",
+          "POL-FIN-007"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-04",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "POL-OPS-003",
+          "PRD-CRM-001",
+          "POL-FIN-007",
+          "INC-2026-017",
+          "PRD-AI-002"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-05",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "INC-2026-017",
+          "MEMO-SAL-2026-09"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-06",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "INC-2026-017",
+          "POL-OPS-003",
+          "QBR-Q2-2026"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-07",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "MEMO-PRC-2026-04",
+          "QBR-Q2-2026"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-08-acl",
+      "passed": true,
+      "scores": {
+        "recall": null,
+        "reciprocal_rank": null,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "INC-2026-017",
+          "PRD-CRM-001"
+        ],
+        "evidence": "weak"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-09",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "POL-SAL-011"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-10-acl",
+      "passed": true,
+      "scores": {
+        "recall": null,
+        "reciprocal_rank": null,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [],
+        "evidence": "none"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-11",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "MEMO-SAL-2026-09",
+          "SAL-BC-005"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-12-acl",
+      "passed": true,
+      "scores": {
+        "recall": null,
+        "reciprocal_rank": null,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [],
+        "evidence": "none"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-13",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "POL-SEC-002",
+          "POL-FIN-007"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-14",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "PRD-AI-002",
+          "PRD-CRM-001"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-15",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "HR-POL-004",
+          "POL-FIN-007"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-16",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "QBR-Q2-2026"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-multi-01",
+      "passed": false,
+      "scores": {
+        "recall": 0.6666666666666666,
+        "reciprocal_rank": 0.5,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "QBR-Q2-2026",
+          "MEMO-PRC-2026-04",
+          "INC-2026-017"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-multi-01-decomposed",
+      "passed": false,
+      "scores": {
+        "recall": 0.6666666666666666,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "INC-2026-017",
+          "QBR-Q2-2026",
+          "MEMO-PRC-2026-04",
+          "SAL-BC-005"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-multi-02",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 0.5,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "QBR-Q2-2026",
+          "POL-OPS-003",
+          "INC-2026-017",
+          "POL-FIN-007"
+        ],
+        "evidence": "weak"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-multi-03",
+      "passed": true,
+      "scores": {
+        "recall": 1.0,
+        "reciprocal_rank": 1.0,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [
+          "POL-FIN-007"
+        ],
+        "evidence": "strong"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-17-unanswerable",
+      "passed": true,
+      "scores": {
+        "recall": null,
+        "reciprocal_rank": null,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [],
+        "evidence": "none"
+      },
+      "error": null
+    },
+    {
+      "id": "doc-18-unanswerable",
+      "passed": true,
+      "scores": {
+        "recall": null,
+        "reciprocal_rank": null,
+        "access_ok": true,
+        "current_only": true
+      },
+      "details": {
+        "retrieved_docs": [],
+        "evidence": "none"
+      },
+      "error": null
+    }
+  ],
+  "metrics": {
+    "recall_at_k": 0.9607843137254901,
+    "mrr": 0.9411764705882353,
+    "access_violations": 0.0,
+    "superseded_retrieved": 0.0,
+    "errors": 0.0,
+    "pass_rate": 0.9090909090909091
+  },
+  "llm_calls": 0,
+  "cached_calls": 0,
+  "cost_usd": 0.0
+}

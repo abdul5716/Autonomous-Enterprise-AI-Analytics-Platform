@@ -9,7 +9,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -20,6 +20,13 @@ from analytics_platform.agent.toolbox import Toolbox
 from analytics_platform.api.jobs import Job, JobError, JobEvent, JobManager, JobView
 from analytics_platform.config import Settings, get_settings
 from analytics_platform.llm import build_llm
+from analytics_platform.observability.audit import (
+    AuditLog,
+    AuditRecord,
+    MemoryAuditLog,
+    PostgresAuditLog,
+)
+from analytics_platform.observability.tracing import setup_tracing
 from analytics_platform.security import DEMO_USERS, UserContext
 
 
@@ -72,17 +79,32 @@ async def _build_service(settings: Settings, stack: AsyncExitStack) -> AgentServ
     return AgentService(build_graph(toolbox, checkpointer))
 
 
-def create_app(settings: Settings | None = None, service: AgentService | None = None) -> FastAPI:
+async def _build_audit(settings: Settings) -> AuditLog:
+    if settings.audit_log == "memory":
+        return MemoryAuditLog()
+    log = PostgresAuditLog(settings.postgres_dsn())
+    await log.setup()
+    return log
+
+
+def create_app(
+    settings: Settings | None = None,
+    service: AgentService | None = None,
+    audit: AuditLog | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        setup_tracing(settings)
         async with AsyncExitStack() as stack:
             agent = service or await _build_service(settings, stack)
+            app.state.audit = audit or await _build_audit(settings)
             app.state.jobs = JobManager(
                 agent,
                 max_concurrent=settings.api_max_concurrent_jobs,
                 max_jobs=settings.api_max_jobs,
+                audit=app.state.audit,
             )
             yield
             await app.state.jobs.shutdown()
@@ -172,6 +194,16 @@ def create_app(settings: Settings | None = None, service: AgentService | None = 
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
+
+    @app.get("/audit")
+    async def audit_log(
+        request: Request, user: User, limit: Annotated[int, Query(ge=1, le=500)] = 50
+    ) -> list[AuditRecord]:
+        """Recent agent runs across all users; leadership only."""
+        if "leadership" not in user.groups:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "The audit log is for leadership.")
+        log: AuditLog = request.app.state.audit
+        return await log.recent(limit)
 
     @app.get("/jobs/{job_id}/report.{fmt}")
     def report(job: OwnedJob, fmt: Literal["html", "pdf"]) -> FileResponse:

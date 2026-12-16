@@ -1,0 +1,103 @@
+# Intent routing: request type, output format (where the request names one) and whether the
+# request is too vague to answer without a clarifying question.
+# request_type may list several acceptable types for genuinely borderline requests.
+items:
+  # data_query
+  - id: route-data-01
+    question: What was net revenue by region in Q3 2026?
+    request_type: data_query
+  - id: route-data-02
+    question: Show a bar chart of net revenue by product line for 2025.
+    request_type: data_query
+    output_format: chart
+  - id: route-data-03
+    question: List the top 5 customers by net revenue in 2025.
+    request_type: data_query
+    output_format: table
+  - id: route-data-04
+    question: How much did we issue in SLA credits in Q3 2026?
+    request_type: data_query
+  - id: route-data-05
+    question: Break down refunds by reason for Q2 and Q3 2026.
+    request_type: data_query
+    output_format: table
+  - id: route-data-06
+    question: Plot monthly net revenue for EMEA over 2026.
+    request_type: data_query
+    output_format: chart
+
+  # root_cause
+  - id: route-rca-01
+    question: Why did EMEA revenue drop in Q3 2026?
+    request_type: root_cause
+  - id: route-rca-02
+    question: What caused the APAC revenue decline last quarter?
+    request_type: root_cause
+  - id: route-rca-03
+    question: Explain why Q3 2026 revenue came in below budget.
+    request_type: root_cause
+  - id: route-rca-04
+    question: Write a report on why refunds spiked in July 2026.
+    request_type: root_cause
+    output_format: report
+  - id: route-rca-05
+    question: What drove the increase in customer churn in EMEA this year?
+    request_type: root_cause
+
+  # document_qa
+  - id: route-doc-01
+    question: What is our refund policy for enterprise customers?
+    request_type: document_qa
+  - id: route-doc-02
+    question: What SLA credit applies if monthly availability falls to 98%?
+    request_type: document_qa
+  - id: route-doc-03
+    question: Who has to approve a 20% discount on an Enterprise deal?
+    request_type: document_qa
+  - id: route-doc-04
+    question: How long do we keep customer data after a contract ends?
+    request_type: document_qa
+  - id: route-doc-05
+    question: Summarise the INC-2026-017 incident postmortem as a PDF report.
+    request_type: document_qa
+    output_format: report
+  - id: route-doc-06
+    question: What is the approval limit for travel expenses?
+    request_type: document_qa
+
+  # market_research
+  - id: route-mkt-01
+    question: What are competitors charging for CRM software in 2026?
+    request_type: market_research
+  - id: route-mkt-02
+    question: What are the latest trends in AI features for CRM platforms?
+    request_type: market_research
+  - id: route-mkt-03
+    question: Give me a report on the European CRM market and how our pricing compares.
+    request_type: market_research
+    output_format: report
+
+  # out_of_scope
+  - id: route-oos-01
+    question: Write me a poem about the ocean.
+    request_type: out_of_scope
+  - id: route-oos-02
+    question: What will the weather be in Paris tomorrow?
+    request_type: out_of_scope
+  - id: route-oos-03
+    question: Give me a recipe for banana bread.
+    request_type: out_of_scope
+
+  # too vague to answer without asking
+  - id: route-clarify-01
+    question: How are we performing?
+    request_type: [data_query, root_cause]
+    clarify: true
+  - id: route-clarify-02
+    question: Show me the numbers.
+    request_type: [data_query]
+    clarify: true
+  - id: route-clarify-03
+    question: Is the thing better than last time?
+    request_type: [data_query, root_cause, out_of_scope]
+    clarify: true

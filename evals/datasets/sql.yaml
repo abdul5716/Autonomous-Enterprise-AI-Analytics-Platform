@@ -1,0 +1,113 @@
+# Text-to-SQL execution accuracy: the SQL tool's result must contain the reference result.
+# reference_sql runs read-only on the DuckDB warehouse. A prediction is correct when it has the
+# same number of rows and every reference row is matched by a predicted row holding all of its
+# values (extra columns are fine; numbers match within tolerance and ignoring sign, so a refund
+# total of -215,061.59 and 215,061.59 agree; region codes match region names).
+# Periods are explicit because "last quarter" moves with the data (as of 2026-11-26).
+items:
+  - id: sql-01
+    question: What was net revenue by region in Q3 2026?
+    reference_sql: |
+      SELECT r.region_code, SUM(f.amount_usd) AS net_revenue
+      FROM fact_revenue f JOIN dim_date d USING (date_key) JOIN dim_region r USING (region_key)
+      WHERE d.year = 2026 AND d.quarter = 3
+      GROUP BY 1
+
+  - id: sql-02-scoped
+    question: What was net revenue by region in Q3 2026?
+    user: emea.sales
+    notes: Row-level security - an EMEA sales rep sees only EMEA.
+    reference_sql: |
+      SELECT r.region_code, SUM(f.amount_usd) AS net_revenue
+      FROM fact_revenue f JOIN dim_date d USING (date_key) JOIN dim_region r USING (region_key)
+      WHERE d.year = 2026 AND d.quarter = 3 AND r.region_code = 'EMEA'
+      GROUP BY 1
+
+  - id: sql-03
+    question: What was total net revenue in Q2 2026?
+    reference_sql: |
+      SELECT SUM(f.amount_usd) AS net_revenue
+      FROM fact_revenue f JOIN dim_date d USING (date_key)
+      WHERE d.year = 2026 AND d.quarter = 2
+
+  - id: sql-04
+    question: How much did we issue in SLA credits in Q3 2026?
+    reference_sql: |
+      SELECT -SUM(f.amount_usd) AS sla_credits
+      FROM fact_revenue f JOIN dim_date d USING (date_key)
+      WHERE d.year = 2026 AND d.quarter = 3 AND f.refund_reason = 'sla_credit'
+
+  - id: sql-05
+    question: Break down refunds by refund reason for Q3 2026.
+    reference_sql: |
+      SELECT f.refund_reason, -SUM(f.amount_usd) AS refunds
+      FROM fact_revenue f JOIN dim_date d USING (date_key)
+      WHERE d.year = 2026 AND d.quarter = 3 AND f.txn_type = 'refund'
+      GROUP BY 1
+
+  - id: sql-06
+    question: What was net revenue by product line in 2025?
+    reference_sql: |
+      SELECT p.product_line, SUM(f.amount_usd) AS net_revenue
+      FROM fact_revenue f JOIN dim_date d USING (date_key) JOIN dim_product p USING (product_key)
+      WHERE d.year = 2025
+      GROUP BY 1
+
+  - id: sql-07
+    question: How many distinct customers were invoiced in EMEA in Q3 2026?
+    reference_sql: |
+      SELECT COUNT(DISTINCT f.customer_key) AS billed_customers
+      FROM fact_revenue f JOIN dim_date d USING (date_key) JOIN dim_region r USING (region_key)
+      WHERE d.year = 2026 AND d.quarter = 3 AND r.region_code = 'EMEA' AND f.txn_type = 'invoice'
+
+  - id: sql-08
+    question: What was the revenue budget by region for Q3 2026?
+    reference_sql: |
+      SELECT r.region_code, SUM(b.amount_usd) AS budget
+      FROM fact_budget b JOIN dim_date d USING (date_key) JOIN dim_region r USING (region_key)
+      WHERE d.year = 2026 AND d.quarter = 3
+      GROUP BY 1
+
+  - id: sql-09
+    question: Show net revenue by month for the first half of 2026.
+    reference_sql: |
+      SELECT d.year_month, SUM(f.amount_usd) AS net_revenue
+      FROM fact_revenue f JOIN dim_date d USING (date_key)
+      WHERE d.year = 2026 AND d.quarter IN (1, 2)
+      GROUP BY 1
+
+  - id: sql-10
+    question: Who were the top 5 customers by net revenue in 2025?
+    reference_sql: |
+      SELECT c.company_name, SUM(f.amount_usd) AS net_revenue
+      FROM fact_revenue f JOIN dim_date d USING (date_key) JOIN dim_customer c USING (customer_key)
+      WHERE d.year = 2025
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 5
+
+  - id: sql-11
+    question: What was gross invoiced revenue by customer segment in Q3 2026?
+    reference_sql: |
+      SELECT c.segment, SUM(f.amount_usd) AS gross_revenue
+      FROM fact_revenue f JOIN dim_date d USING (date_key) JOIN dim_customer c USING (customer_key)
+      WHERE d.year = 2026 AND d.quarter = 3 AND f.txn_type = 'invoice'
+      GROUP BY 1
+
+  - id: sql-12
+    question: How many customers churned in 2026, by customer segment?
+    notes: Not a governed metric - exercises the free-form SQL path.
+    reference_sql: |
+      SELECT segment, COUNT(*) AS churned_customers
+      FROM dim_customer
+      WHERE status = 'churned' AND YEAR(churn_date) = 2026
+      GROUP BY 1
+
+  - id: sql-13
+    question: What was net revenue for the Nimbus AI Assistant by region in 2026?
+    reference_sql: |
+      SELECT r.region_code, SUM(f.amount_usd) AS net_revenue
+      FROM fact_revenue f JOIN dim_date d USING (date_key) JOIN dim_region r USING (region_key)
+        JOIN dim_product p USING (product_key)
+      WHERE d.year = 2026 AND p.product_name = 'Nimbus AI Assistant'
+      GROUP BY 1

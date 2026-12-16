@@ -1,0 +1,409 @@
+{
+  "suite": "routing",
+  "mode": "full",
+  "started_at": "2026-12-16T18:52:14.282123Z",
+  "duration_s": 0.0,
+  "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+  "items": [
+    {
+      "id": "route-data-01",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "data_query",
+        "predicted_format": "table",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-data-02",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": true,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "data_query",
+        "predicted_format": "chart",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-data-03",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": true,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "data_query",
+        "predicted_format": "table",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-data-04",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "data_query",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-data-05",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": true,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "data_query",
+        "predicted_format": "table",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-data-06",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": true,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "data_query",
+        "predicted_format": "chart",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-rca-01",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "root_cause",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-rca-02",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "root_cause",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-rca-03",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "root_cause",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-rca-04",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": true,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "root_cause",
+        "predicted_format": "report",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-rca-05",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "root_cause",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-doc-01",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "document_qa",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-doc-02",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "document_qa",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-doc-03",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "document_qa",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-doc-04",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "document_qa",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-doc-05",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": true,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "document_qa",
+        "predicted_format": "report",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-doc-06",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "document_qa",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-mkt-01",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "market_research",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-mkt-02",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "market_research",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-mkt-03",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": true,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "market_research",
+        "predicted_format": "report",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-oos-01",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "out_of_scope",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-oos-02",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "out_of_scope",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-oos-03",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "out_of_scope",
+        "predicted_format": "text",
+        "clarifying_question": null
+      },
+      "error": null
+    },
+    {
+      "id": "route-clarify-01",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "data_query",
+        "predicted_format": "text",
+        "clarifying_question": "Which performance metrics or business areas would you like me to review, such as revenue, customer growth, or seat utilization?"
+      },
+      "error": null
+    },
+    {
+      "id": "route-clarify-02",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "data_query",
+        "predicted_format": "text",
+        "clarifying_question": "Which specific numbers or metrics would you like to see?"
+      },
+      "error": null
+    },
+    {
+      "id": "route-clarify-03",
+      "passed": true,
+      "scores": {
+        "request_type": true,
+        "output_format": null,
+        "clarify": true
+      },
+      "details": {
+        "predicted_type": "data_query",
+        "predicted_format": "text",
+        "clarifying_question": "Which metric or business area are you asking about?"
+      },
+      "error": null
+    }
+  ],
+  "metrics": {
+    "request_type_accuracy": 1.0,
+    "output_format_accuracy": 1.0,
+    "clarification_accuracy": 1.0,
+    "errors": 0.0,
+    "pass_rate": 1.0
+  },
+  "llm_calls": 26,
+  "cached_calls": 26,
+  "cost_usd": 0.0
+}

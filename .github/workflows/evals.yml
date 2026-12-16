@@ -1,0 +1,40 @@
+name: Evals
+
+# Live evaluations call real LLMs, so they never run on push; start them by hand.
+# The routing suite needs only an LLM key; the SQL, documents and agent suites need the
+# docker compose stack with generated data and run locally (`make eval`).
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Run only the first N routing items (empty for all)"
+        required: false
+        default: ""
+
+jobs:
+  routing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Routing eval
+        run: |
+          uv run python -m analytics_platform.evals --suite routing --out eval-results \
+            ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }}
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LLM_FAST_MODEL: ${{ vars.LLM_FAST_MODEL || 'openrouter/nvidia/nemotron-3.5-super-vl:free' }}
+          LLM_CACHE_ENABLED: "false"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: eval-results/
