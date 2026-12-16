@@ -73,7 +73,7 @@ def suggest_chart(frame: pd.DataFrame, title: str) -> ChartSpec | None:
     if frame.empty or len(frame) > MAX_ROWS:
         return None
     numeric = [c for c in frame.columns if pd.api.types.is_numeric_dtype(frame[c])]
-    measures = [c for c in numeric if not c.endswith("_change_pct")]
+    measures = [c for c in numeric if not c.endswith(("_change", "_change_pct"))]
     dims = [c for c in frame.columns if c not in numeric]
     if not measures or not dims:
         return None

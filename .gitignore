@@ -16,5 +16,6 @@ data/documents/
 data/generated/
 data/models/
 data/web_fixtures/
+data/logs/
 *.duckdb
 *.duckdb.wal

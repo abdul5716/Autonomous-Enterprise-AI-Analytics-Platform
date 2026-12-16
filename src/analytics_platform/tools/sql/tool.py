@@ -296,6 +296,9 @@ def _merge_comparison(
         for m in metrics:
             before, now = prev.get(m), row.get(m)
             row[f"{m}_previous"] = before
+            row[f"{m}_change"] = (
+                round(now - before, 2) if before is not None and now is not None else None
+            )
             row[f"{m}_change_pct"] = (
                 round((now / before - 1) * 100, 2) if before and now is not None else None
             )

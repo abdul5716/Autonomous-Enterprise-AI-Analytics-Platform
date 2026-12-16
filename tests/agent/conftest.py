@@ -25,6 +25,9 @@ INTENT = r"You classify requests"
 PLANNER = r"You plan how to answer"
 SYNTHESIS = r"You write the final answer"
 ANALYSIS = r"Write Python \(pandas/numpy\) code"
+JUDGE = r"You review a drafted business answer"
+REVISION = SYNTHESIS + r".*A reviewer found these problems"
+SUPPLEMENT = PLANNER + r".*still not answered"
 
 FINANCE = DEMO_USERS["finance.admin"]
 
@@ -160,9 +163,18 @@ class FakeDocs:
     handler: Callable[[str], SimpleNamespace]
     concurrency: Concurrency = field(default_factory=Concurrency)
     calls: list[str] = field(default_factory=list)
+    queries: list[list[str] | None] = field(default_factory=list)
 
-    async def ask(self, question: str, user: UserContext) -> SimpleNamespace:
+    async def ask(
+        self,
+        question: str,
+        user: UserContext,
+        *,
+        queries: list[str] | None = None,
+        expand: bool = False,
+    ) -> SimpleNamespace:
         self.calls.append(question)
+        self.queries.append(queries)
         await self.concurrency.hold()
         return self.handler(question)
 

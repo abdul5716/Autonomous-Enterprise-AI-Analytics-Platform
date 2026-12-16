@@ -22,8 +22,9 @@ def fast_plan(intent: Intent, request: str) -> Plan | None:
         steps = [PlanStep(id="S1", tool="sql", input=request, covers=["C1"])]
         if intent.output_format == "chart":
             contract.append(ContractItem(id="C2", description="A chart of the result"))
+            # An empty chart input means "title it after the data", e.g. "net_revenue by product".
             steps.append(
-                PlanStep(id="S2", tool="chart", input=intent.goal, depends_on=["S1"], covers=["C2"])
+                PlanStep(id="S2", tool="chart", input="", depends_on=["S1"], covers=["C2"])
             )
         return Plan(contract=contract, steps=steps)
     return None
@@ -48,7 +49,7 @@ def check_plan(plan: Plan, available: set[str], max_steps: int) -> dict[str, lis
             continue
         if step.tool not in available:
             add(step.id, f"{step.id} uses the {step.tool} tool, which is not available now.")
-        if not step.input.strip():
+        if not step.input.strip() and step.tool != "chart":
             add(step.id, f"{step.id} has an empty input.")
         for dep in step.depends_on:
             if dep not in seen:
@@ -64,6 +65,8 @@ def check_plan(plan: Plan, available: set[str], max_steps: int) -> dict[str, lis
                     add(step.id, f"{step.id} web input {text!r} contains {', '.join(leaks)}.")
             if len(step.queries) > 3:
                 add(step.id, f"{step.id} has more than 3 search queries.")
+        if step.tool == "documents" and len(step.queries) > 4:
+            add(step.id, f"{step.id} has more than 4 search phrases.")
         unknown = [c for c in step.covers if c not in contract_ids]
         if unknown:
             add(step.id, f"{step.id} covers unknown contract items {unknown}.")
@@ -88,6 +91,36 @@ def ensure_chart(plan: Plan, intent: Intent) -> Plan:
         step_id += "b"
     chart = PlanStep(id=step_id, tool="chart", input=intent.goal, depends_on=[sources[-1].id])
     return plan.model_copy(update={"steps": [*plan.steps, chart]})
+
+
+def append_steps(existing: list[PlanStep], new: list[PlanStep]) -> list[PlanStep]:
+    """Add supplementary steps after the ones that ran, renumbered so ids never collide.
+
+    A dependency on an id the new steps define refers to the new step; otherwise it refers to
+    a step that already ran. A step that repeats one that already ran is dropped.
+    """
+
+    def key(step: PlanStep) -> tuple[str, str, tuple[str, ...]]:
+        return step.tool, step.input.strip().lower(), tuple(q.lower() for q in step.queries)
+
+    taken = {s.id for s in existing}
+    ran = {key(s): s.id for s in existing}
+    number = len(existing)
+    renamed: dict[str, str] = {}
+    added = []
+    for step in new:
+        if key(step) in ran:
+            renamed[step.id] = ran[key(step)]
+            continue
+        number += 1
+        while f"S{number}" in taken:
+            number += 1
+        new_id = f"S{number}"
+        taken.add(new_id)
+        depends_on = [renamed.get(d, d) for d in step.depends_on]
+        renamed[step.id] = new_id
+        added.append(step.model_copy(update={"id": new_id, "depends_on": depends_on}))
+    return [*existing, *added]
 
 
 def prune(plan: Plan, problems: dict[str, list[str]]) -> tuple[list[PlanStep], list[str]]:

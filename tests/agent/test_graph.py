@@ -269,6 +269,36 @@ async def test_market_research_report_is_rendered_and_saved(agent_settings: Sett
     assert answer.citations == [WEB_SOURCE, SQL_CITATION]
 
 
+async def test_document_queries_reach_the_tool_and_empty_analysis_skips_its_chart(
+    agent_settings: Settings,
+) -> None:
+    cause_plan = plan(
+        step("S1", "sql", "net revenue by region last quarter vs previous", covers=["C1"]),
+        step("S2", "documents", "Why did revenue drop?", queries=["price increase EMEA",
+             "APAC outage"], covers=["C1"]),
+        step("S3", "analysis", "regions with growth above 50%", ["S1"]),
+        step("S4", "chart", "Fast-growing regions", ["S3"]),
+    )  # fmt: skip
+    empty = {"code": "result = s1[s1.net_revenue_change_pct > 50]", "explanation": "none grew"}
+    llm = (
+        FakeLLM()
+        .when(INTENT, intent("root_cause", goal="Explain the drop"))
+        .when(PLANNER, cause_plan)
+        .when(ANALYSIS, empty)
+        .when(SYNTHESIS, draft("EMEA fell after a price rise [S1][S2].", {"C1": ["S1", "S2"]}))
+    )
+    docs = FakeDocs(lambda q: doc_answer("Prices rose 12%.", PRICING_DOC, "rose 12%"))
+    toolbox = make_toolbox(llm, agent_settings, sql=FakeSQL(), documents=docs, analysis=True)
+
+    result = await ask(toolbox, "Why did revenue drop?")
+
+    assert docs.queries == [["price increase EMEA", "APAC outage"]]
+    assert result.runs["S3"].status == "done" and result.runs["S4"].status == "skipped"
+    # The chart covered no contract item, so the answer is complete; the skip is still reported.
+    assert result.answer is not None and result.answer.status == "complete"
+    assert any("S4 (chart) skipped: needs S3" in g for g in result.answer.gaps)
+
+
 async def test_no_evidence_gives_failed_answer_without_synthesis(agent_settings: Settings) -> None:
     llm = FakeLLM().when(INTENT, intent("document_qa", goal="Holiday policy"))
     result = await ask(

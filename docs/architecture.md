@@ -101,9 +101,8 @@ flowchart TD
 
 ### The graph as built
 
-The LangGraph graph in `src/analytics_platform/agent/graph.py` implements this workflow. The step
-and output validators and the completion judge arrive in milestone 5. Until then the renderer
-derives gaps from the synthesiser's contract coverage, failed steps and budget stops.
+The LangGraph graph in `src/analytics_platform/agent/graph.py` implements this workflow. The
+checks live in `agent/validation.py` and `agent/pii.py`.
 
 ```mermaid
 flowchart TD
@@ -119,8 +118,46 @@ flowchart TD
     plan_check -- "valid, or invalid steps pruned to gaps" --> executor
     executor -- "next wave of ready steps" --> executor
     executor -- "all steps done, failed or skipped" --> synthesize
-    synthesize --> render --> E
+    synthesize --> validate
+    validate -- "major problems, 1 rewrite allowed" --> synthesize
+    validate --> complete
+    complete -- "items no evidence covered (1 extra round)" --> planner
+    complete --> render --> E
+    plan_check -- "extra round added nothing" --> render
 ```
+
+**Step validation** runs in the executor on every result, before the synthesiser reads it:
+
+- Personal details are replaced with `[removed]`: email, phone, card numbers (Luhn-checked), and
+  national ids, plus whole columns named like `email` or `phone`. They never reach the
+  synthesiser, which may be a third-party model, or the user.
+- Rows for regions outside the user's scope fail the step, as defence in depth behind
+  row-level security.
+- Document and web answers without quoted claims fail the step.
+- Truncated tables and non-finite values add warnings.
+
+**Output validation** checks the draft:
+
+| Check | How | Severity |
+|---|---|---|
+| Figures | Every number in the text must match a table cell, a number in the evidence text, or the question, within its displayed precision. Years, dates and small counts are skipped. | major |
+| Citations | A sentence with a figure needs a citation; references must name evidence that was found. | minor |
+| Grounding | A judge model (JUDGE tier) lists statements the evidence does not support, including correlation presented as cause. It runs after deterministic problems are fixed, to save calls. | major or minor |
+| Personal data | Anything in the draft is redacted on render. | minor |
+
+Major problems send the draft back once with the list. What still fails is removed sentence by
+sentence and listed as a warning, and confidence is lowered.
+
+**Completion** is decided in code, not by the synthesiser. A contract item is met when a step
+planned for it, or one the draft says it used, found evidence, and that evidence is cited in
+the answer or shown as a table or chart. Items with no evidence get one supplementary planning
+round: the planner sees which steps ran and what they returned. Its new steps are renumbered,
+and repeats of steps that already ran are dropped. Unmet items make the answer partial, with
+the reason for each.
+
+**Claim-level citations:** document and web evidence lists its quoted claims as `[S2.1]`,
+`[S2.2]`. Each claim maps to the documents or pages behind it, so a cause cites its own source
+rather than every document the step retrieved.
 
 Each executor wave runs every step whose dependencies are done, concurrently. Inside a step:
 

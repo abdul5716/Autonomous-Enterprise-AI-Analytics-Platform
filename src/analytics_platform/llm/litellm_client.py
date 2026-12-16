@@ -23,6 +23,7 @@ from analytics_platform.llm.cache import LLMCache, make_cache_key
 from analytics_platform.llm.types import LLMError, LLMResponse, Message, ModelTier
 
 logger = logging.getLogger(__name__)
+litellm.suppress_debug_info = True  # failures are logged and classified here instead
 
 TRANSIENT_ERRORS: tuple[type[Exception], ...] = (
     RateLimitError,
@@ -94,6 +95,8 @@ class LiteLLMClient(BaseLLM):
         }
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
+        if model.startswith("openrouter/"):
+            kwargs["extra_body"] = {"usage": {"include": True}}  # OpenRouter reports the cost
 
         async for attempt in AsyncRetrying(
             stop=stop_after_attempt(self._max_retries),
@@ -108,12 +111,20 @@ class LiteLLMClient(BaseLLM):
         return _to_response(raw, model)
 
 
+def _cost(raw: Any, usage: Any) -> float:
+    """LiteLLM's price table first; else the cost the provider reported (OpenRouter does)."""
+    try:
+        return float(litellm.completion_cost(completion_response=raw))
+    except Exception:
+        reported = getattr(usage, "cost", None)
+        if reported is None:
+            reported = (getattr(raw, "_hidden_params", None) or {}).get("response_cost")
+        return float(reported or 0.0)
+
+
 def _to_response(raw: Any, requested_model: str) -> LLMResponse:
     usage = getattr(raw, "usage", None)
-    try:
-        cost = float(litellm.completion_cost(completion_response=raw))
-    except Exception:
-        cost = 0.0
+    cost = _cost(raw, usage)
     return LLMResponse(
         content=raw.choices[0].message.content or "",
         model=getattr(raw, "model", None) or requested_model,
